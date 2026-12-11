@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>歌剧魅影：你是谁？</title>
+<style>
+/* =========================================================
+   一、基础重置与全局样式
+   ========================================================= */
+* {
+  box-sizing: border-box;
+}
+
+html {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  padding: 40px 20px;
+
+  /* 深色剧院背景：顶部暖金光晕 + 底部暗红晕染 + 两侧冷色补光 */
+  background-color: #08050a;
+  background-image:
+    radial-gradient(ellipse 70% 50% at 50% -8%, rgba(212, 175, 55, 0.16), transparent 65%),
+    radial-gradient(ellipse 60% 45% at 50% 108%, rgba(139, 26, 26, 0.30), transparent 62%),
+    radial-gradient(ellipse 40% 60% at 8% 50%, rgba(58, 20, 42, 0.35), transparent 70%),
+    radial-gradient(ellipse 40% 60% at 92% 50%, rgba(20, 25, 60, 0.35), transparent 70%);
+  background-attachment: fixed;
+
+  color: #e9e0d2;
+  font-family: "Songti SC", "STSong", "SimSun", Georgia, "Times New Roman", serif;
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* 细微的扫描纹理，增加老剧院的质感 */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.012) 0px,
+    rgba(255, 255, 255, 0.012) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+/* 四周暗角，让视线聚焦中央 */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 42%, rgba(0, 0, 0, 0.68) 100%);
+}
+
+/* =========================================================
+   二、页面容器
+   ========================================================= */
+#app {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 700px;
+  margin: auto;
+}
+
+/* 每个屏幕共用的卡片外观 */
+.screen {
+  display: none;
+  position: relative;
+  padding: 48px 40px 44px;
+  border: 1px solid rgba(212, 175, 55, 0.28);
+  border-radius: 3px;
+  background: linear-gradient(
+    165deg,
+    rgba(32, 18, 24, 0.94) 0%,
+    rgba(14, 8, 12, 0.97) 55%,
+    rgba(10, 6, 9, 0.98) 100%
+  );
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.6),
+    0 40px 90px -20px rgba(0, 0, 0, 0.9),
+    0 0 70px -10px rgba(212, 175, 55, 0.10),
+    inset 0 1px 0 rgba(212, 175, 55, 0.12);
+}
+
+/* 卡片内嵌的细金边 */
+.screen::before {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border: 1px solid rgba(212, 175, 55, 0.13);
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+/* 只有带 active 类的屏幕才显示，并播放淡入动画 */
+.screen.active {
+  display: block;
+  animation: screenIn 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+@keyframes screenIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* =========================================================
+   三、开始页
+   ========================================================= */
+.start-inner {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+}
+
+.crest {
+  font-size: 20px;
+  letter-spacing: 14px;
+  text-indent: 14px;
+  color: rgba(212, 175, 55, 0.5);
+  margin-bottom: 26px;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(34px, 8.5vw, 56px);
+  font-weight: 400;
+  letter-spacing: 0.28em;
+  text-indent: 0.28em;
+  color: #d9b64a;
+  text-shadow:
+    0 0 40px rgba(212, 175, 55, 0.35),
+    0 2px 0 rgba(0, 0, 0, 0.6);
+}
+
+.subtitle {
+  margin: 18px 0 0;
+  font-size: clamp(15px, 3.4vw, 19px);
+  font-weight: 400;
+  letter-spacing: 0.55em;
+  text-indent: 0.55em;
+  color: #b8443c;
+}
+
+/* 金色分隔线，中间嵌一颗星 */
+.divider {
+  position: relative;
+  width: 200px;
+  height: 1px;
+  margin: 32px auto;
+  background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.65), transparent);
+}
+
+.divider::after {
+  content: "✦";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 0 12px;
+  background: #100a0e;
+  font-size: 11px;
+  color: rgba(212, 175, 55, 0.8);
+}
+
+.intro {
+  max-width: 470px;
+  margin: 0 auto 38px;
+  font-size: 15px;
+  line-height: 2.15;
+  letter-spacing: 0.04em;
+  color: #a99c8a;
+}
+
+/* 主按钮：金色渐变 */
+.btn-primary {
+  display: inline-block;
+  padding: 15px 52px;
+  font-family: inherit;
+  font-size: 16px;
+  letter-spacing: 0.35em;
+  text-indent: 0.35em;
+  color: #1a0d10;
+  background: linear-gradient(180deg, #e8c860 0%, #c9a233 45%, #a5811f 100%);
+  border: 1px solid #f0d98a;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: all 0.35s ease;
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  background: linear-gradient(180deg, #f4da7c 0%, #d9b143 45%, #b58e24 100%);
+  box-shadow:
+    0 0 34px rgba(212, 175, 55, 0.55),
+    0 12px 28px -10px rgba(0, 0, 0, 0.85);
+}
+
+.btn-primary:active {
+  transform: translateY(0);
+}
+
+.hint {
+  margin: 22px 0 0;
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  color: #6f6455;
+}
+
+/* =========================================================
+   四、答题页
+   ========================================================= */
+.quiz-top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 34px;
+}
+
+.q-counter {
+  flex: 0 0 auto;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  color: #b9a878;
+  font-variant-numeric: tabular-nums;
+}
+
+.q-counter strong {
+  font-size: 16px;
+  font-weight: 400;
+  color: #e8cf7a;
+}
+
+.progress-track {
+  flex: 1;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(212, 175, 55, 0.14);
+  overflow: hidden;
+}
+
+.progress-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #8a6d1c, #e8cf7a);
+  box-shadow: 0 0 14px rgba(212, 175, 55, 0.7);
+  transition: width 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.question-text {
+  margin: 0 0 28px;
+  min-height: 60px;
+  font-size: clamp(18px, 3.6vw, 21px);
+  font-weight: 400;
+  line-height: 1.85;
+  letter-spacing: 0.03em;
+  color: #efe6d6;
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 选项按钮 */
+.option-btn {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 15px 20px;
+  margin-bottom: 12px;
+
+  font-family: inherit;
+  font-size: 15.5px;
+  line-height: 1.65;
+  text-align: left;
+  color: #d8cdbb;
+
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.008));
+  border: 1px solid rgba(212, 175, 55, 0.16);
+  border-radius: 2px;
+  cursor: pointer;
+
+  transition:
+    border-color 0.3s ease,
+    background 0.3s ease,
+    color 0.3s ease,
+    transform 0.3s ease,
+    box-shadow 0.3s ease;
+
+  animation: optionIn 0.42s ease backwards;
+}
+
+@keyframes optionIn {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.option-btn:hover:not(:disabled) {
+  color: #f3e8d4;
+  border-color: rgba(212, 175, 55, 0.65);
+  background: linear-gradient(90deg, rgba(212, 175, 55, 0.13), rgba(139, 26, 26, 0.10));
+  transform: translateX(5px);
+  box-shadow:
+    -4px 0 0 0 rgba(212, 175, 55, 0.85),
+    0 6px 24px -6px rgba(212, 175, 55, 0.35);
+}
+
+.option-btn:disabled {
+  cursor: default;
+}
+
+/* 选中状态 */
+.option-btn.selected {
+  color: #fff6e2;
+  border-color: rgba(212, 175, 55, 0.9);
+  background: linear-gradient(90deg, rgba(212, 175, 55, 0.25), rgba(139, 26, 26, 0.18));
+  transform: translateX(5px);
+  box-shadow:
+    -4px 0 0 0 #d9b64a,
+    0 0 30px rgba(212, 175, 55, 0.35);
+}
+
+/* 选项前的圆形字母标记 */
+.option-letter {
+  flex: 0 0 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: #d9b64a;
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  border-radius: 50%;
+  transition: all 0.3s ease;
+}
+
+.option-btn:hover:not(:disabled) .option-letter,
+.option-btn.selected .option-letter {
+  color: #170c10;
+  background: #d9b64a;
+  border-color: #d9b64a;
+}
+
+/* 答题页底部：上一题 / 下一题 */
+.quiz-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 26px;
+  padding-top: 22px;
+  border-top: 1px solid rgba(212, 175, 55, 0.10);
+}
+
+.btn-ghost {
+  padding: 10px 22px;
+  font-family: inherit;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  color: #b9a878;
+  background: transparent;
+  border: 1px solid rgba(212, 175, 55, 0.25);
+  border-radius: 2px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.btn-ghost:hover:not(:disabled) {
+  color: #f3e0a4;
+  border-color: rgba(212, 175, 55, 0.75);
+  background: rgba(212, 175, 55, 0.08);
+  box-shadow: 0 0 22px rgba(212, 175, 55, 0.22);
+}
+
+.btn-ghost:disabled {
+  opacity: 0.22;
+  cursor: default;
+}
+
+/* =========================================================
+   五、结果页
+   ========================================================= */
+#screen-result {
+  --accent: #c1121f;
+  --accent-glow: rgba(193, 18, 31, 0.5);
+  --accent-border: rgba(193, 18, 31, 0.45);
+}
+
+#screen-result::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  pointer-events: none;
+  background: radial-gradient(ellipse 80% 45% at 50% 0%, var(--accent-glow), transparent 70%);
+  opacity: 0.28;
+}
+
+.result-inner {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+}
+
+.result-eyebrow {
+  margin: 0 0 18px;
+  font-size: 12px;
+  letter-spacing: 0.5em;
+  text-indent: 0.5em;
+  color: #8d8069;
+}
+
+.result-name {
+  margin: 0;
+  font-size: clamp(38px, 9vw, 56px);
+  font-weight: 400;
+  letter-spacing: 0.22em;
+  text-indent: 0.22em;
+  color: var(--accent);
+  text-shadow: 0 0 44px var(--accent-glow);
+}
+
+.result-en {
+  margin: 12px 0 0;
+  font-size: 11px;
+  letter-spacing: 0.42em;
+  text-indent: 0.42em;
+  color: rgba(212, 175, 55, 0.55);
+}
+
+.result-quote {
+  max-width: 540px;
+  margin: 32px auto 26px;
+  padding: 20px 10px;
+  font-size: 15px;
+  line-height: 2;
+  color: #d5c8b3;
+  border-top: 1px solid rgba(212, 175, 55, 0.22);
+  border-bottom: 1px solid rgba(212, 175, 55, 0.22);
+}
+
+.result-desc {
+  max-width: 560px;
+  margin: 0 auto 28px;
+  font-size: 15px;
+  line-height: 2.15;
+  letter-spacing: 0.03em;
+  text-align: left;
+  color: #a99c8a;
+}
+
+/* 性格标签 */
+.traits {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 34px;
+}
+
+.trait {
+  padding: 6px 16px;
+  font-size: 12.5px;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  border: 1px solid var(--accent-border);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+/* 区块小标题（两侧细线） */
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 22px;
+  font-size: 12px;
+  letter-spacing: 0.32em;
+  text-indent: 0.32em;
+  color: #8d8069;
+}
+
+.section-title::before,
+.section-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.30), transparent);
+}
+
+/* ---------- 维度倾向条 ---------- */
+.dims {
+  max-width: 560px;
+  margin: 0 auto 36px;
+  text-align: left;
+}
+
+.dim-row {
+  margin-bottom: 20px;
+}
+
+.dim-row:last-child {
+  margin-bottom: 0;
+}
+
+.dim-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 8px;
+  font-size: 13px;
+  letter-spacing: 0.10em;
+}
+
+.dim-side {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.dim-name {
+  color: #8d8069;
+  transition: color 0.4s ease;
+}
+
+.dim-name.win {
+  color: var(--accent);
+  text-shadow: 0 0 18px var(--accent-glow);
+}
+
+.dim-letter {
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  color: #5f5648;
+}
+
+.dim-bar {
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(212, 175, 55, 0.10);
+  overflow: hidden;
+}
+
+.dim-fill {
+  width: 0%;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent), rgba(255, 255, 255, 0.42));
+  box-shadow: 0 0 16px var(--accent-glow);
+  transition: width 0.85s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.dim-nums {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 7px;
+  font-size: 11px;
+  color: #5f5648;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 逐题回顾 ---------- */
+.review {
+  max-width: 560px;
+  margin: 0 auto 30px;
+  text-align: left;
+  border: 1px solid rgba(212, 175, 55, 0.16);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.review summary {
+  padding: 15px 18px;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  color: #c9a233;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  transition: color 0.3s ease, background 0.3s ease;
+}
+
+.review summary::-webkit-details-marker {
+  display: none;
+}
+
+.review summary::before {
+  content: "▸";
+  display: inline-block;
+  margin-right: 10px;
+  color: rgba(212, 175, 55, 0.75);
+  transition: transform 0.3s ease;
+}
+
+.review[open] summary::before {
+  content: "▾";
+}
+
+.review summary:hover {
+  color: #f0da96;
+  background: rgba(212, 175, 55, 0.05);
+}
+
+.review-list {
+  padding: 0 18px 6px;
+}
+
+.review-item {
+  padding: 16px 0;
+  border-top: 1px solid rgba(212, 175, 55, 0.10);
+}
+
+.review-q {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.75;
+  color: #7d7160;
+  letter-spacing: 0.03em;
+}
+
+.review-choice {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  line-height: 1.8;
+  color: #d8cdbb;
+}
+
+.review-choice b {
+  font-weight: 400;
+  color: #c9a233;
+}
+
+.review-read {
+  margin: 0;
+  padding-left: 12px;
+  border-left: 2px solid var(--accent-border);
+  font-size: 13px;
+  line-height: 1.95;
+  color: #9a8d7a;
+}
+
+/* 维度代码展示 */
+.result-code {
+  margin-bottom: 34px;
+  font-size: 12px;
+  line-height: 2.2;
+  letter-spacing: 0.2em;
+  color: #7d7160;
+}
+
+.result-code span {
+  color: #c9a233;
+}
+
+/* =========================================================
+   六、响应式
+   ========================================================= */
+@media (max-width: 560px) {
+  .screen {
+    padding: 38px 22px 34px;
+  }
+
+  .option-btn {
+    gap: 12px;
+    padding: 14px 16px;
+    font-size: 14.5px;
+  }
+
+  .option-letter {
+    flex-basis: 26px;
+    height: 26px;
+    font-size: 12px;
+  }
+
+  .intro {
+    font-size: 14px;
+  }
+
+  .result-desc,
+  .review-choice,
+  .review-read {
+    font-size: 13.5px;
+  }
+
+  .btn-ghost {
+    padding: 10px 16px;
+    font-size: 12.5px;
+    letter-spacing: 0.1em;
+  }
+
+  .dim-head {
+    font-size: 12.5px;
+  }
+}
+</style>
+</head>
+<body>
+
+<main id="app">
+
+  <!-- ==================== 开始页 ==================== -->
+  <section class="screen" id="screen-start">
+    <div class="start-inner">
+      <div class="crest">✦ ✦ ✦</div>
+      <h1 class="title">歌剧魅影</h1>
+      <p class="subtitle">你是谁</p>
+      <div class="divider"></div>
+      <p class="intro">
+        巴黎歌剧院的地下深处，有一面镜子，有一盏坠落的吊灯，<br>
+        还有一个戴着面具的灵魂。<br>
+        十二个问题，揭开你面具下的真实模样。
+      </p>
+      <button class="btn-primary" id="btn-start" type="button">开始测试</button>
+      <p class="hint">共 12 题 · 约 2 分钟 · 可随时返回上一题</p>
+    </div>
+  </section>
+
+  <!-- ==================== 答题页 ==================== -->
+  <section class="screen" id="screen-quiz">
+    <div class="quiz-top">
+      <span class="q-counter"><strong id="q-current">1</strong> / <span id="q-total">12</span></span>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+    </div>
+
+    <h2 class="question-text" id="question-text"></h2>
+    <div class="options" id="options"></div>
+
+    <!-- 底部导航：上一题 / 下一题 -->
+    <div class="quiz-bottom">
+      <button class="btn-ghost" id="btn-prev" type="button">← 上一题</button>
+      <button class="btn-ghost" id="btn-next" type="button">下一题 →</button>
+    </div>
+  </section>
+
+  <!-- ==================== 结果页 ==================== -->
+  <section class="screen" id="screen-result">
+    <div class="result-inner">
+      <p class="result-eyebrow">你的面具之下是</p>
+      <h2 class="result-name" id="result-name"></h2>
+      <p class="result-en" id="result-en"></p>
+      <blockquote class="result-quote" id="result-quote"></blockquote>
+      <p class="result-desc" id="result-desc"></p>
+      <div class="traits" id="result-traits"></div>
+
+      <!-- 维度倾向 -->
+      <div class="section-title">维度倾向</div>
+      <div class="dims" id="result-dims"></div>
+
+      <!-- 逐题回顾 -->
+      <details class="review" id="review-box" open>
+        <summary>逐题回顾 · 你为什么会是这个角色</summary>
+        <div class="review-list" id="review-list"></div>
+      </details>
+
+      <!-- 维度代码 -->
+      <div class="result-code" id="result-code"></div>
+
+      <button class="btn-primary" id="btn-restart" type="button">重新测试</button>
+    </div>
+  </section>
+
+</main>
+
+<script>
+/* =========================================================
+ * 歌剧魅影：你是谁？ —— 趣味人格测试
+ * 纯原生 HTML + CSS + JavaScript，单文件运行，无任何外部依赖
+ *
+ * 流程：开始页 → 12 道单选题（可返回上一题修改）→ 结果页
+ * ========================================================= */
+
+/* ---------------------------------------------------------
+ * 一、数据层
+ * --------------------------------------------------------- */
+
+/**
+ * 四个测试维度：
+ *   D1  神秘 M  ←→  坦诚 O
+ *   D2  掌控 C  ←→  自由 F
+ *   D3  理性 R  ←→  感性 S
+ *   D4  执着 D  ←→  洒脱 P
+ *
+ * 12 道题，每题 4 个选项。
+ * 每个选项会给「两个不同维度」的字母各加 1 分，
+ * 且每道题内 8 个字母恰好各出现一次，保证各维度权重均衡。
+ *
+ * read 字段：该选项对应的个性化解读，会在结果页逐题回顾中展示。
+ */
+const QUESTIONS = [
+  {
+    text: '大幕拉开前的最后一刻，你通常在做些什么？',
+    options: [
+      {
+        text: '独自站在阴影里，在心里推演整场演出的走向',
+        scores: { M: 1, C: 1 },
+        read: '你把情绪收进阴影，用推演代替倾诉。神秘与掌控，是你登台前最熟悉的两种呼吸。'
+      },
+      {
+        text: '和同伴们说笑打气，让紧张的气氛轻松下来',
+        scores: { O: 1, S: 1 },
+        read: '你需要人群的温度来稳住心跳。坦诚与感性，让你在热闹里找到安全感。'
+      },
+      {
+        text: '一遍遍核对流程，确保每个细节都不出错',
+        scores: { R: 1, D: 1 },
+        read: '细节是你的护身符。理性与执着让你相信：万无一失，才配得上这束光。'
+      },
+      {
+        text: '深呼吸，随遇而安，相信临场发挥',
+        scores: { F: 1, P: 1 },
+        read: '你把舞台交给临场。自由与洒脱，是你对未知最优雅的回应。'
+      }
+    ]
+  },
+  {
+    text: '有人偷看了你的私人信件，你会——',
+    options: [
+      {
+        text: '不动声色，暗中查清到底是谁做的',
+        scores: { M: 1, D: 1 },
+        read: '沉默是你的第一反应，但你不会轻易放过。神秘之下，是咬住不放的执着。'
+      },
+      {
+        text: '直接摊开来说，希望对方也坦诚相待',
+        scores: { O: 1, F: 1 },
+        read: '你宁愿把话摊在阳光下。坦诚与自由，让你不屑于用猜忌消耗彼此。'
+      },
+      {
+        text: '立刻加强防范，把规矩立起来',
+        scores: { C: 1, R: 1 },
+        read: '你用规则筑墙。掌控与理性，是你保护自己的方式。'
+      },
+      {
+        text: '先难过一会儿，然后想开，随它去吧',
+        scores: { S: 1, P: 1 },
+        read: '情绪来了就接住，走了就放下。感性而洒脱，你不愿被一件事困住太久。'
+      }
+    ]
+  },
+  {
+    text: '剧院陷入混乱，所有人都在等一个决定。你会——',
+    options: [
+      {
+        text: '先不表态，默默观察清楚局势再动',
+        scores: { M: 1, R: 1 },
+        read: '你习惯先看清全局再出手。神秘与理性，让你在混乱中格外安静。'
+      },
+      {
+        text: '站出来承担，坚持自己认为对的选择',
+        scores: { O: 1, D: 1 },
+        read: '你愿意把责任揽在身上。坦诚与执着，让你无法对局面袖手旁观。'
+      },
+      {
+        text: '接过指挥权，但不把事情看得太重',
+        scores: { C: 1, P: 1 },
+        read: '你能掌舵，却不会被舵绑架。掌控与洒脱，在你身上并不矛盾。'
+      },
+      {
+        text: '顺应局势的变化，跟着直觉走',
+        scores: { F: 1, S: 1 },
+        read: '你相信直觉比计划更懂你。自由与感性，让你在变局里也能轻盈转身。'
+      }
+    ]
+  },
+  {
+    text: '你理想中的亲密关系是——',
+    options: [
+      {
+        text: '心照不宣的默契，有些话不必说破',
+        scores: { M: 1, S: 1 },
+        read: '有些话不必说破。神秘与感性，让你更相信眼神和沉默。'
+      },
+      {
+        text: '毫无保留，同时也把界限讲得清清楚楚',
+        scores: { O: 1, C: 1 },
+        read: '你要的是透明而清醒的靠近。坦诚与掌控，缺一不可。'
+      },
+      {
+        text: '各自留有空间，讲道理，不纠缠',
+        scores: { R: 1, P: 1 },
+        read: '你尊重距离，也尊重逻辑。理性与洒脱，让你在关系里保持体面。'
+      },
+      {
+        text: '给彼此自由，但绝不轻易放手',
+        scores: { F: 1, D: 1 },
+        read: '你可以给对方天空，却不肯松开那根线。自由与执着，在你心里同时生长。'
+      }
+    ]
+  },
+  {
+    text: '如果只能许一个愿望，你会选择——',
+    options: [
+      {
+        text: '拥有一座谁也找不到的地下宫殿',
+        scores: { M: 1, P: 1 },
+        read: '你想拥有一片无人打扰的领地。神秘与洒脱，是你对自由的另一种定义。'
+      },
+      {
+        text: '让所有人都能真心相待，不再有欺瞒',
+        scores: { O: 1, R: 1 },
+        read: '你期待一个不必设防的世界。坦诚与理性，让你相信真诚也可以有秩序。'
+      },
+      {
+        text: '拥有掌控一切局面的力量',
+        scores: { C: 1, D: 1 },
+        read: '你要的不是运气，而是握住命运的手腕。掌控与执着，是你最锋利的武器。'
+      },
+      {
+        text: '自由自在地去往任何想去的地方',
+        scores: { F: 1, S: 1 },
+        read: '你渴望的是无拘无束的辽阔。自由与感性，让你的心永远在路上。'
+      }
+    ]
+  },
+  {
+    text: '你和重要的人发生了激烈争执，你会——',
+    options: [
+      {
+        text: '沉默退让，把真实的想法藏进心里',
+        scores: { M: 1, C: 1 },
+        read: '你把话咽回去，却把情绪握紧。神秘与掌控，让你连退让都带着分寸。'
+      },
+      {
+        text: '把话说开，哪怕会因此哭出来',
+        scores: { O: 1, S: 1 },
+        read: '你宁可流泪也不愿憋着。坦诚与感性，是你与人靠近的方式。'
+      },
+      {
+        text: '先分开冷静，各自散散心',
+        scores: { F: 1, P: 1 },
+        read: '你需要空间来消化情绪。自由与洒脱，让你懂得及时抽身。'
+      },
+      {
+        text: '事后冷静复盘，找出问题的根源',
+        scores: { R: 1, D: 1 },
+        read: '你不急着赢下争吵，只想弄明白问题。理性与执着，让关系有机会被修好。'
+      }
+    ]
+  },
+  {
+    text: '如果你发现了一个足以改变一切的秘密，你会——',
+    options: [
+      {
+        text: '守口如瓶，用一生去守护它',
+        scores: { M: 1, D: 1 },
+        read: '沉默是你的誓言。神秘与执着，让你愿意为一个秘密守到白头。'
+      },
+      {
+        text: '找最信任的人坦白，一起商量对策',
+        scores: { O: 1, F: 1 },
+        read: '你不愿独自背负。坦诚与自由，让你相信说出来才是真正的自由。'
+      },
+      {
+        text: '先评估风险，再决定怎么处理',
+        scores: { C: 1, R: 1 },
+        read: '你先算清代价再动。掌控与理性，让你在风暴前保持冷静。'
+      },
+      {
+        text: '内心挣扎一阵，最后选择放下',
+        scores: { S: 1, P: 1 },
+        read: '你会痛，但不会困住自己。感性而洒脱，你终究选择放过自己。'
+      }
+    ]
+  },
+  {
+    text: '聚光灯打在你身上，你会如何演唱？',
+    options: [
+      {
+        text: '用克制而精准的技巧，把情绪藏在音符里',
+        scores: { M: 1, R: 1 },
+        read: '你用技巧包裹情感。神秘与理性，让你的表达冷静而高级。'
+      },
+      {
+        text: '全情投入，把心掏出来给观众看',
+        scores: { O: 1, D: 1 },
+        read: '你愿意在台上剖开自己。坦诚与执着，让你的歌声有重量。'
+      },
+      {
+        text: '稳稳掌控全场的节奏，收放自如',
+        scores: { C: 1, P: 1 },
+        read: '你享受掌控舞台的感觉，却不被它绑住。掌控与洒脱，让你游刃有余。'
+      },
+      {
+        text: '忘掉一切技巧，让感觉带着声音走',
+        scores: { F: 1, S: 1 },
+        read: '你把身体交给音乐。自由与感性，让你的声音无法被复制。'
+      }
+    ]
+  },
+  {
+    text: '面对一个无法两全的抉择，你的依据是——',
+    options: [
+      {
+        text: '内心深处那点说不清道不明的直觉',
+        scores: { M: 1, S: 1 },
+        read: '你相信心里那点模糊的光。神秘与感性，让你愿意跟着感觉走。'
+      },
+      {
+        text: '对所有人坦诚说明，然后承担后果',
+        scores: { O: 1, C: 1 },
+        read: '你选择把话说透并扛起结果。坦诚与掌控，是你的担当方式。'
+      },
+      {
+        text: '列清利弊，选择代价最小的那条路',
+        scores: { R: 1, P: 1 },
+        read: '你用理性称量一切，洒脱让你不为沉没成本停留。'
+      },
+      {
+        text: '跟着心意走，哪怕要为此付出代价',
+        scores: { F: 1, D: 1 },
+        read: '你认准了就不回头。自由与执着，让你甘愿为心动买单。'
+      }
+    ]
+  },
+  {
+    text: '深夜独自一人时，你通常在做什么？',
+    options: [
+      {
+        text: '沉浸在自己的小世界里，天马行空',
+        scores: { M: 1, P: 1 },
+        read: '你的夜晚属于自己。神秘与洒脱，让你在独处里自给自足。'
+      },
+      {
+        text: '找朋友聊聊天，把心里话都说出来',
+        scores: { O: 1, S: 1 },
+        read: '你需要被听见。坦诚与感性，让你在对话里安放情绪。'
+      },
+      {
+        text: '继续处理手头的事，怎么也停不下来',
+        scores: { C: 1, D: 1 },
+        read: '你停不下来。掌控与执着，让你把深夜也变成战场。'
+      },
+      {
+        text: '随手翻开一本书，让思绪自由漫游',
+        scores: { F: 1, R: 1 },
+        read: '你享受漫无目的的思考。自由与理性，让你的夜晚安静而辽阔。'
+      }
+    ]
+  },
+  {
+    text: '你最害怕的事情是——',
+    options: [
+      {
+        text: '被人彻底看穿，无处藏身',
+        scores: { M: 1, C: 1 },
+        read: '你怕的不是被看见，而是失去藏身之处。神秘与掌控，是你的铠甲。'
+      },
+      {
+        text: '被重要的人误解，却百口莫辩',
+        scores: { O: 1, S: 1 },
+        read: '你在意关系的温度。坦诚与感性，让你最怕被误读。'
+      },
+      {
+        text: '努力了很久，却没能守住许下的承诺',
+        scores: { R: 1, D: 1 },
+        read: '你把承诺看得极重。理性与执着，让你对自己格外严苛。'
+      },
+      {
+        text: '被困在原地，失去所有可能',
+        scores: { F: 1, P: 1 },
+        read: '你怕的是停滞。自由与洒脱，让你必须一直向前。'
+      }
+    ]
+  },
+  {
+    text: '如果故事可以重来，你希望结局是——',
+    options: [
+      {
+        text: '魅影独自消失在夜色里，留下永恒的神秘',
+        scores: { M: 1, D: 1 },
+        read: '你偏爱留白与余韵。神秘与执着，让你相信有些告别不必说尽。'
+      },
+      {
+        text: '所有人坦诚相待，彼此和解',
+        scores: { O: 1, F: 1 },
+        read: '你希望所有心结都被打开。坦诚与自由，是你心中最圆满的结局。'
+      },
+      {
+        text: '一切按秩序收场，各归其位',
+        scores: { C: 1, R: 1 },
+        read: '你相信秩序能带来安宁。掌控与理性，让你偏爱干净的收场。'
+      },
+      {
+        text: '让爱自由地选择它想去的地方',
+        scores: { S: 1, P: 1 },
+        read: '你把选择权交给心。感性与洒脱，让你接受爱有它自己的方向。'
+      }
+    ]
+  }
+];
+
+/** 四个维度的定义，用于结果页绘制倾向条 */
+const DIMENSIONS = [
+  { a: 'M', b: 'O', labelA: '神秘', labelB: '坦诚' },
+  { a: 'C', b: 'F', labelA: '掌控', labelB: '自由' },
+  { a: 'R', b: 'S', labelA: '理性', labelB: '感性' },
+  { a: 'D', b: 'P', labelA: '执着', labelB: '洒脱' }
+];
+
+/** 八个字母对应的中文含义（用于结果页展示） */
+const LETTER_LABEL = {
+  M: '神秘', O: '坦诚',
+  C: '掌控', F: '自由',
+  R: '理性', S: '感性',
+  D: '执着', P: '洒脱'
+};
+
+/**
+ * 四字母组合 → 人格 key 的映射表。
+ * 4 个维度共 16 种组合，全部收录，保证任何结果都能匹配到角色。
+ */
+const CODE_TO_PERSONALITY = {
+  MCRD: 'phantom',
+  MCRP: 'phantom',
+  MCSD: 'phantom',
+  MCSP: 'phantom',
+  MFRD: 'phantom',
+
+  MFSD: 'christine',
+  MFSP: 'christine',
+  OFSD: 'christine',
+  OFSP: 'christine',
+
+  OCRD: 'raoul',
+  OCRP: 'raoul',
+  OCSD: 'raoul',
+
+  MFRP: 'carlotta',
+  OCSP: 'carlotta',
+  OFRD: 'carlotta',
+  OFRP: 'carlotta'
+};
+
+/** 四种人格的详细资料 */
+const PERSONALITIES = {
+  phantom: {
+    name: '魅影',
+    en: 'THE PHANTOM',
+    color: '#c1121f',
+    glow: 'rgba(193, 18, 31, 0.55)',
+    border: 'rgba(193, 18, 31, 0.50)',
+    quote: '“在这黑暗之中，音乐是我的呼吸，也是我唯一的救赎。”',
+    desc: '你是歌剧院地下最深处的那个声音。你习惯把真实的自己藏在面具之后，用才华与掌控力筑起高墙。你的情感浓烈得近乎危险，一旦认定，便至死方休。别人或许觉得你难以接近，但只有真正走进你世界的人才知道——那片黑暗里，藏着整座剧院最动人的乐章。',
+    traits: ['神秘莫测', '掌控全局', '情感浓烈', '执着到底']
+  },
+
+  christine: {
+    name: '克里斯汀',
+    en: 'CHRISTINE',
+    color: '#7fa8d9',
+    glow: 'rgba(127, 168, 217, 0.50)',
+    border: 'rgba(127, 168, 217, 0.45)',
+    quote: '“我听见夜的音乐，它在轻轻呼唤我的名字。”',
+    desc: '你是那个站在镜前犹豫的少女，既听见黑夜的音乐，也渴望黎明的光。你坦诚、柔软，愿意相信别人，也愿意为自己相信的东西坚持到底。你常被两种截然不同的世界吸引，但你最终会听从自己内心的声音。你的温柔从来不是软弱，而是一种敢于往前走的勇气。',
+    traits: ['真诚坦率', '内心柔软', '向往自由', '忠于所爱']
+  },
+
+  raoul: {
+    name: '劳尔',
+    en: 'RAOUL',
+    color: '#4a7ab5',
+    glow: 'rgba(74, 122, 181, 0.50)',
+    border: 'rgba(74, 122, 181, 0.45)',
+    quote: '“只要你愿意，我可以带你离开这片阴影。”',
+    desc: '你是那个提着灯走进黑暗的骑士。你相信秩序、责任与承诺，也相信只要足够坚定，就能把心爱的人带出阴影。你不喜欢故弄玄虚，更愿意用行动说话。你的爱明亮而稳固——像剧院门口那盏从不熄灭的灯，沉默，却永远为你亮着。',
+    traits: ['坦荡磊落', '守护担当', '理性坚定', '信守承诺']
+  },
+
+  carlotta: {
+    name: '卡洛塔',
+    en: 'CARLOTTA',
+    color: '#c2185b',
+    glow: 'rgba(194, 24, 91, 0.50)',
+    border: 'rgba(194, 24, 91, 0.45)',
+    quote: '“这舞台属于我，灯光就该为我而亮！”',
+    desc: '你是舞台中央的绝对主角。你直率、骄傲、情绪饱满，从不掩饰自己的喜怒。你清楚自己想要什么，也从不怕大声说出来。别人说你张扬，可你心里明白——没有你，这座剧院就少了最亮的那束光。你是自由的，也是无可替代的。',
+    traits: ['直率张扬', '自信闪耀', '情绪饱满', '活得洒脱']
+  }
+};
+
+/* ---------------------------------------------------------
+ * 二、状态管理
+ * --------------------------------------------------------- */
+
+let currentIndex = 0;
+
+let answers = new Array(QUESTIONS.length).fill(null);
+
+let score = { M: 0, O: 0, C: 0, F: 0, R: 0, S: 0, D: 0, P: 0 };
+
+let isLocked = false;
+
+const screens = {
+  start:   document.getElementById('screen-start'),
+  quiz:    document.getElementById('screen-quiz'),
+  result:  document.getElementById('screen-result')
+};
+
+const btnPrev = document.getElementById('btn-prev');
+const btnNext = document.getElementById('btn-next');
+
+/* ---------------------------------------------------------
+ * 三、页面切换
+ * --------------------------------------------------------- */
+
+function showScreen(name) {
+  Object.keys(screens).forEach(key => {
+    screens[key].classList.remove('active');
+  });
+  screens[name].classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+/* ---------------------------------------------------------
+ * 四、计分
+ * --------------------------------------------------------- */
+
+function recalcScore() {
+  score = { M: 0, O: 0, C: 0, F: 0, R: 0, S: 0, D: 0, P: 0 };
+
+  answers.forEach((optionIndex, questionIndex) => {
+    if (optionIndex === null || optionIndex === undefined) return;
+
+    const option = QUESTIONS[questionIndex].options[optionIndex];
+    Object.keys(option.scores).forEach(letter => {
+      score[letter] += option.scores[letter];
+    });
+  });
+}
+
+/* ---------------------------------------------------------
+ * 五、答题流程
+ * --------------------------------------------------------- */
+
+function updateNavButtons() {
+  btnPrev.disabled = (currentIndex === 0);
+  btnNext.disabled = (answers[currentIndex] === null);
+}
+
+function renderQuestion() {
+  const question = QUESTIONS[currentIndex];
+
+  document.getElementById('q-current').textContent = currentIndex + 1;
+  document.getElementById('q-total').textContent = QUESTIONS.length;
+
+  const percent = ((currentIndex + 1) / QUESTIONS.length) * 100;
+  document.getElementById('progress-fill').style.width = percent + '%';
+
+  document.getElementById('question-text').textContent = question.text;
+
+  const optionsEl = document.getElementById('options');
+  optionsEl.innerHTML = '';
+
+  question.options.forEach((option, index) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'option-btn';
+    btn.style.animationDelay = (index * 70) + 'ms';
+
+    if (answers[currentIndex] === index) {
+      btn.classList.add('selected');
+    }
+
+    btn.innerHTML =
+      '<span class="option-letter">' + 'ABCD'[index] + '</span>' +
+      '<span class="option-text">' + option.text + '</span>';
+
+    btn.addEventListener('click', () => selectOption(option, index, btn));
+    optionsEl.appendChild(btn);
+  });
+
+  updateNavButtons();
+}
+
+function selectOption(option, optionIndex, btn) {
+  if (isLocked) return;
+  isLocked = true;
+
+  answers[currentIndex] = optionIndex;
+  recalcScore();
+
+  document.querySelectorAll('.option-btn').forEach(b => {
+    b.classList.remove('selected');
+    b.disabled = true;
+  });
+  btn.classList.add('selected');
+
+  setTimeout(() => {
+    isLocked = false;
+    goNext();
+  }, 380);
+}
+
+function goNext() {
+  if (answers[currentIndex] === null) return;
+
+  if (currentIndex < QUESTIONS.length - 1) {
+    currentIndex += 1;
+    renderQuestion();
+  } else {
+    renderResult();
+    showScreen('result');
+  }
+}
+
+function goPrev() {
+  if (isLocked || currentIndex === 0) return;
+  currentIndex -= 1;
+  renderQuestion();
+}
+
+/* ---------------------------------------------------------
+ * 六、结果计算与渲染
+ * --------------------------------------------------------- */
+
+function calculateCode() {
+  return [
+    score.M >= score.O ? 'M' : 'O',
+    score.C >= score.F ? 'C' : 'F',
+    score.R >= score.S ? 'R' : 'S',
+    score.D >= score.P ? 'D' : 'P'
+  ].join('');
+}
+
+function renderDimensions() {
+  const dimsEl = document.getElementById('result-dims');
+  dimsEl.innerHTML = '';
+
+  DIMENSIONS.forEach(dim => {
+    const scoreA = score[dim.a];
+    const scoreB = score[dim.b];
+    const total = scoreA + scoreB;
+    const percent = total === 0 ? 50 : Math.round((scoreA / total) * 100);
+
+    const row = document.createElement('div');
+    row.className = 'dim-row';
+    row.innerHTML =
+      '<div class="dim-head">' +
+        '<span class="dim-side">' +
+          '<span class="dim-name ' + (scoreA >= scoreB ? 'win' : '') + '">' + dim.labelA + '</span>' +
+          '<span class="dim-letter">' + dim.a + '</span>' +
+        '</span>' +
+        '<span class="dim-side">' +
+          '<span class="dim-letter">' + dim.b + '</span>' +
+          '<span class="dim-name ' + (scoreB >= scoreA ? 'win' : '') + '">' + dim.labelB + '</span>' +
+        '</span>' +
+      '</div>' +
+      '<div class="dim-bar"><div class="dim-fill"></div></div>' +
+      '<div class="dim-nums"><span>' + scoreA + '</span><span>' + scoreB + '</span></div>';
+
+    dimsEl.appendChild(row);
+
+    const fill = row.querySelector('.dim-fill');
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        fill.style.width = percent + '%';
+      });
+    });
+  });
+}
+
+function renderReview() {
+  const listEl = document.getElementById('review-list');
+  listEl.innerHTML = '';
+
+  QUESTIONS.forEach((question, questionIndex) => {
+    const optionIndex = answers[questionIndex];
+    if (optionIndex === null || optionIndex === undefined) return;
+
+    const option = question.options[optionIndex];
+
+    const item = document.createElement('div');
+    item.className = 'review-item';
+    item.innerHTML =
+      '<p class="review-q">第 ' + (questionIndex + 1) + ' 题 · ' + question.text + '</p>' +
+      '<p class="review-choice"><b>你的选择：</b>' + 'ABCD'[optionIndex] + ' · ' + option.text + '</p>' +
+      '<p class="review-read">' + option.read + '</p>';
+
+    listEl.appendChild(item);
+  });
+
+  document.getElementById('review-box').open = true;
+}
+
+function renderResult() {
+  const code = calculateCode();
+  const personalityKey = CODE_TO_PERSONALITY[code] || 'phantom';
+  const personality = PERSONALITIES[personalityKey];
+
+  const resultScreen = screens.result;
+  resultScreen.style.setProperty('--accent', personality.color);
+  resultScreen.style.setProperty('--accent-glow', personality.glow);
+  resultScreen.style.setProperty('--accent-border', personality.border);
+
+  document.getElementById('result-name').textContent  = personality.name;
+  document.getElementById('result-en').textContent    = personality.en;
+  document.getElementById('result-quote').textContent = personality.quote;
+  document.getElementById('result-desc').textContent  = personality.desc;
+
+  const traitsEl = document.getElementById('result-traits');
+  traitsEl.innerHTML = '';
+  personality.traits.forEach(traitText => {
+    const span = document.createElement('span');
+    span.className = 'trait';
+    span.textContent = traitText;
+    traitsEl.appendChild(span);
+  });
+
+  renderDimensions();
+  renderReview();
+
+  const letters = code.split('');
+  const codeEl = document.getElementById('result-code');
+  codeEl.innerHTML =
+    '你的维度组合：' +
+    letters.map(l => '<span>' + l + '</span>').join(' · ') +
+    '<br>' +
+    letters.map(l => LETTER_LABEL[l]).join(' · ');
+}
+
+/* ---------------------------------------------------------
+ * 七、重置与事件绑定
+ * --------------------------------------------------------- */
+
+function resetTest() {
+  currentIndex = 0;
+  isLocked = false;
+  answers = new Array(QUESTIONS.length).fill(null);
+  score = { M: 0, O: 0, C: 0, F: 0, R: 0, S: 0, D: 0, P: 0 };
+
+  document.getElementById('progress-fill').style.width = '0%';
+  document.getElementById('options').innerHTML = '';
+
+  showScreen('start');
+}
+
+document.getElementById('btn-start').addEventListener('click', () => {
+  currentIndex = 0;
+  isLocked = false;
+  answers = new Array(QUESTIONS.length).fill(null);
+  score = { M: 0, O: 0, C: 0, F: 0, R: 0, S: 0, D: 0, P: 0 };
+
+  renderQuestion();
+  showScreen('quiz');
+});
+
+btnPrev.addEventListener('click', goPrev);
+btnNext.addEventListener('click', () => {
+  if (isLocked) return;
+  goNext();
+});
+
+document.getElementById('btn-restart').addEventListener('click', resetTest);
+
+showScreen('start');
+</script>
+
+</body>
+</html>
