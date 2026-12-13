@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>你适合哪种国家类型？</title>
+<style>
+/* =========================================================
+   一、全局变量与基础重置
+   ========================================================= */
+:root {
+  --bg: #f8fafc;
+  --card-bg: #ffffff;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #94a3b8;
+  --primary: #1e3a5f;
+  --primary-light: #3b82f6;
+  --accent: #0ea5e9;
+  --border: #e2e8f0;
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+  --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text-primary);
+  line-height: 1.6;
+  min-height: 100vh;
+  display: flex;
+  padding: 40px 20px;
+  position: relative;
+}
+
+/* 背景装饰光晕，增加数据感 */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(circle at 15% 0%, rgba(59, 130, 246, 0.05) 0%, transparent 45%),
+    radial-gradient(circle at 85% 100%, rgba(14, 165, 233, 0.05) 0%, transparent 45%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+#app {
+  width: 100%;
+  max-width: 760px;
+  margin: auto;
+  position: relative;
+  z-index: 1;
+}
+
+/* =========================================================
+   二、屏幕切换
+   ========================================================= */
+.screen {
+  display: none;
+}
+
+.screen.active {
+  display: block;
+  animation: fadeIn 0.4s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* =========================================================
+   三、开始页
+   ========================================================= */
+.start-content {
+  background: var(--card-bg);
+  border-radius: var(--radius);
+  padding: 56px 48px;
+  text-align: center;
+  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--border);
+}
+
+.start-badge {
+  display: inline-block;
+  padding: 6px 16px;
+  background: #eff6ff;
+  color: var(--primary-light);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  border-radius: 999px;
+  margin-bottom: 24px;
+}
+
+.start-title {
+  font-size: clamp(28px, 5vw, 40px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--primary);
+  margin-bottom: 12px;
+  line-height: 1.3;
+}
+
+.start-subtitle {
+  font-size: 16px;
+  color: var(--text-secondary);
+  margin-bottom: 32px;
+}
+
+.start-desc {
+  font-size: 15px;
+  line-height: 1.9;
+  color: var(--text-secondary);
+  max-width: 480px;
+  margin: 0 auto 40px;
+}
+
+.btn-primary {
+  display: inline-block;
+  padding: 14px 48px;
+  background: var(--primary);
+  color: #fff;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 14px rgba(30, 58, 95, 0.3);
+}
+
+.btn-primary:hover {
+  background: #2a4a73;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(30, 58, 95, 0.4);
+}
+
+.btn-primary:active {
+  transform: translateY(0);
+}
+
+.start-hint {
+  margin-top: 20px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* =========================================================
+   四、答题页
+   ========================================================= */
+.quiz-header {
+  margin-bottom: 28px;
+}
+
+.progress-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.progress-text {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.progress-percent {
+  font-size: 13px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-bar {
+  height: 6px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--primary), var(--primary-light));
+  border-radius: 3px;
+  transition: width 0.35s ease;
+  width: 0%;
+}
+
+.quiz-body {
+  background: var(--card-bg);
+  border-radius: var(--radius);
+  padding: 40px 36px;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+
+.question-text {
+  font-size: clamp(18px, 3.5vw, 21px);
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 28px;
+  line-height: 1.6;
+  min-height: 56px;
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.option-btn {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  padding: 16px 20px;
+  background: var(--card-bg);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text-primary);
+  transition: all 0.2s ease;
+}
+
+.option-btn:hover:not(:disabled) {
+  border-color: var(--primary-light);
+  background: #f0f9ff;
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
+.option-btn:disabled {
+  cursor: default;
+}
+
+.option-btn.selected {
+  border-color: var(--primary-light);
+  background: #eff6ff;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.option-letter {
+  flex: 0 0 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  transition: all 0.2s ease;
+}
+
+.option-btn:hover:not(:disabled) .option-letter,
+.option-btn.selected .option-letter {
+  background: var(--primary-light);
+  color: #fff;
+}
+
+.option-text {
+  flex: 1;
+}
+
+.quiz-footer {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.btn-ghost {
+  padding: 10px 24px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-ghost:hover:not(:disabled) {
+  border-color: var(--primary-light);
+  color: var(--primary-light);
+  background: #f0f9ff;
+}
+
+.btn-ghost:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* =========================================================
+   五、结果页
+   ========================================================= */
+.result-header {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.result-title {
+  font-size: clamp(24px, 4.5vw, 32px);
+  font-weight: 700;
+  color: var(--primary);
+  margin-bottom: 8px;
+}
+
+.result-subtitle {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.result-card {
+  background: var(--card-bg);
+  border-radius: var(--radius);
+  padding: 32px;
+  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--border);
+  margin-bottom: 24px;
+  position: relative;
+  overflow: hidden;
+}
+
+.result-card.top-match {
+  border-color: var(--primary-light);
+  box-shadow: 0 0 0 1px var(--primary-light), var(--shadow-lg);
+}
+
+.result-card.top-match::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--primary), var(--primary-light));
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.card-rank {
+  display: inline-block;
+  padding: 4px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  border-radius: 999px;
+  margin-bottom: 8px;
+}
+
+.top-match .card-rank {
+  background: #eff6ff;
+  color: var(--primary-light);
+}
+
+.card-rank.second {
+  background: var(--bg);
+  color: var(--text-muted);
+}
+
+.card-name {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.card-match {
+  text-align: right;
+}
+
+.match-percent {
+  font-size: 40px;
+  font-weight: 800;
+  color: var(--primary-light);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.match-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.card-desc {
+  font-size: 14.5px;
+  line-height: 1.9;
+  color: var(--text-secondary);
+  margin-bottom: 20px;
+}
+
+.card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.tag {
+  padding: 5px 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.card-countries {
+  font-size: 13.5px;
+  color: var(--text-muted);
+  margin-bottom: 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.card-countries strong {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.card-chart-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.chart-legend {
+  display: flex;
+  gap: 16px;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.legend-dot.user {
+  background: linear-gradient(90deg, var(--primary-light), var(--accent));
+}
+
+.legend-dot.type {
+  background: #f59e0b;
+  width: 3px;
+  height: 12px;
+  border-radius: 1px;
+}
+
+.chart-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.chart-label {
+  flex: 0 0 88px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  text-align: right;
+}
+
+.chart-track {
+  flex: 1;
+  height: 10px;
+  background: var(--bg);
+  border-radius: 5px;
+  position: relative;
+  overflow: visible;
+}
+
+.chart-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--primary-light), var(--accent));
+  border-radius: 5px;
+  width: 0%;
+  transition: width 0.8s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.chart-marker {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 3px;
+  background: #f59e0b;
+  border-radius: 2px;
+  transform: translateX(-50%);
+  box-shadow: 0 0 4px rgba(245, 158, 11, 0.5);
+}
+
+.result-footer {
+  text-align: center;
+  margin-top: 32px;
+}
+
+/* =========================================================
+   六、响应式
+   ========================================================= */
+@media (max-width: 560px) {
+  body {
+    padding: 20px 12px;
+  }
+
+  .start-content {
+    padding: 40px 24px;
+  }
+
+  .quiz-body {
+    padding: 28px 20px;
+  }
+
+  .result-card {
+    padding: 24px 20px;
+  }
+
+  .card-header {
+    flex-direction: column;
+  }
+
+  .card-match {
+    text-align: left;
+  }
+
+  .match-percent {
+    font-size: 32px;
+  }
+
+  .chart-label {
+    flex-basis: 70px;
+    font-size: 11px;
+  }
+}
+</style>
+</head>
+<body>
+
+<main id="app">
+
+  <!-- ==================== 开始页 ==================== -->
+  <section class="screen active" id="screen-start">
+    <div class="start-content">
+      <div class="start-badge">7 维度全球化分析</div>
+      <h1 class="start-title">你适合哪种国家类型？</h1>
+      <p class="start-subtitle">全球化时代，找到与你价值观最契合的社会模型</p>
+      <p class="start-desc">
+        21 道题，7 个维度，6 种国家类型。<br>
+        基于你的生活方式、职业倾向与价值判断，匹配最适合你的社会生态。
+      </p>
+      <button class="btn-primary" id="btn-start">开始测试</button>
+      <p class="start-hint">约 3 分钟 · 共 21 题</p>
+    </div>
+  </section>
+
+  <!-- ==================== 答题页 ==================== -->
+  <section class="screen" id="screen-quiz">
+    <div class="quiz-header">
+      <div class="progress-info">
+        <span class="progress-text"><span id="current-q">1</span> / 21</span>
+        <span class="progress-percent" id="progress-percent">0%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+    </div>
+
+    <div class="quiz-body">
+      <h2 class="question-text" id="question-text"></h2>
+      <div class="options" id="options"></div>
+    </div>
+
+    <div class="quiz-footer">
+      <button class="btn-ghost" id="btn-prev">← 上一题</button>
+    </div>
+  </section>
+
+  <!-- ==================== 结果页 ==================== -->
+  <section class="screen" id="screen-result">
+    <div class="result-header">
+      <h1 class="result-title">你的匹配结果</h1>
+      <p class="result-subtitle">基于 7 维度得分与 6 种国家类型的欧几里得距离计算</p>
+    </div>
+    <div id="result-cards"></div>
+    <div class="result-footer">
+      <button class="btn-primary" id="btn-restart">重新测试</button>
+    </div>
+  </section>
+
+</main>
+
+<script>
+/* =========================================================
+ * 你适合哪种国家类型？ —— 趣味分析测试
+ * 纯原生 HTML + CSS + JavaScript，单文件运行，无任何外部依赖
+ *
+ * 7 个维度，每个维度 3 道题，共 21 题。
+ * 每题 4 个选项，对应 1-4 分。
+ * 用户得分映射到 1-5 分后，与 6 种国家类型的标准分向量
+ * 计算欧几里得距离，距离越小匹配度越高。
+ * ========================================================= */
+
+/* ---------------------------------------------------------
+ * 一、维度定义
+ * --------------------------------------------------------- */
+const DIMENSIONS = [
+  { key: 'personality', label: '个人性格' },
+  { key: 'environment', label: '自然环境' },
+  { key: 'education',   label: '学习与教育' },
+  { key: 'career',      label: '就业与职业' },
+  { key: 'policy',      label: '政策与治理' },
+  { key: 'business',    label: '集团与商业' },
+  { key: 'globalization', label: '全球化思想' }
+];
+
+/* ---------------------------------------------------------
+ * 二、题库数据
+ * 题目按维度顺序排列：每 3 题对应一个维度。
+ * 每个选项的 score 为 1-4 分。
+ * --------------------------------------------------------- */
+const QUESTIONS = [
+  /* ---------- 维度 1：个人性格与生活方式（3 题） ---------- */
+  {
+    text: '你理想的周末是？',
+    options: [
+      { text: '独处，看书或发呆', score: 1 },
+      { text: '和一两个好友小聚', score: 2 },
+      { text: '参加热闹的社交活动', score: 3 },
+      { text: '去人潮涌动的市中心探索', score: 4 }
+    ]
+  },
+  {
+    text: '你更喜欢哪种生活节奏？',
+    options: [
+      { text: '慢节奏，有大把自由时间', score: 1 },
+      { text: '适中，工作生活平衡', score: 2 },
+      { text: '较快，充满挑战', score: 3 },
+      { text: '极快，分秒必争', score: 4 }
+    ]
+  },
+  {
+    text: '你的社交能量主要来自？',
+    options: [
+      { text: '独处充电', score: 1 },
+      { text: '偶尔和密友聊天', score: 2 },
+      { text: '经常和朋友在一起', score: 3 },
+      { text: '人越多越有能量', score: 4 }
+    ]
+  },
+
+  /* ---------- 维度 2：自然环境与气候（3 题） ---------- */
+  {
+    text: '你更喜欢哪种气候？',
+    options: [
+      { text: '四季分明，冬天有雪', score: 1 },
+      { text: '温和湿润，不冷不热', score: 2 },
+      { text: '阳光充足，温暖干燥', score: 3 },
+      { text: '热带气候，全年温暖', score: 4 }
+    ]
+  },
+  {
+    text: '你理想的居住环境是？',
+    options: [
+      { text: '大城市中心，便利至上', score: 1 },
+      { text: '城市郊区，安静宜居', score: 2 },
+      { text: '靠近自然，有山有水', score: 3 },
+      { text: '远离城市，完全融入自然', score: 4 }
+    ]
+  },
+  {
+    text: '你对户外活动的态度是？',
+    options: [
+      { text: '不太喜欢户外', score: 1 },
+      { text: '偶尔散步或短途旅行', score: 2 },
+      { text: '经常徒步、露营', score: 3 },
+      { text: '户外就是我的生活方式', score: 4 }
+    ]
+  },
+
+  /* ---------- 维度 3：学习与教育（3 题） ---------- */
+  {
+    text: '你更看重哪种教育体系？',
+    options: [
+      { text: '公立教育，性价比高', score: 1 },
+      { text: '公立为主，课外补充', score: 2 },
+      { text: '私立或国际学校，资源丰富', score: 3 },
+      { text: '全球顶尖私立，不惜成本', score: 4 }
+    ]
+  },
+  {
+    text: '你更倾向哪种教育路径？',
+    options: [
+      { text: '职业教育，早就业', score: 1 },
+      { text: '本地大学，稳定', score: 2 },
+      { text: '学术研究，追求深度', score: 3 },
+      { text: '国际顶尖学府，全球视野', score: 4 }
+    ]
+  },
+  {
+    text: '语言环境对你有多重要？',
+    options: [
+      { text: '单一母语即可', score: 1 },
+      { text: '双语，但以母语为主', score: 2 },
+      { text: '多语言环境，国际化', score: 3 },
+      { text: '完全沉浸式外语环境', score: 4 }
+    ]
+  },
+
+  /* ---------- 维度 4：就业与职业发展（3 题） ---------- */
+  {
+    text: '你理想的工作文化是？',
+    options: [
+      { text: '稳定，不加班', score: 1 },
+      { text: '适度加班，有回报', score: 2 },
+      { text: '快节奏，高压力高回报', score: 3 },
+      { text: '极致竞争，赢家通吃', score: 4 }
+    ]
+  },
+  {
+    text: '你对创业的态度是？',
+    options: [
+      { text: '不想创业，稳定打工', score: 1 },
+      { text: '可以尝试小生意', score: 2 },
+      { text: '有兴趣创业，但需要支持', score: 3 },
+      { text: '强烈想创业，愿意承担风险', score: 4 }
+    ]
+  },
+  {
+    text: '你更看重工作的哪个方面？',
+    options: [
+      { text: '稳定和保障', score: 1 },
+      { text: '工作生活平衡', score: 2 },
+      { text: '高收入和成长', score: 3 },
+      { text: '改变世界的机会', score: 4 }
+    ]
+  },
+
+  /* ---------- 维度 5：政策与治理（3 题） ---------- */
+  {
+    text: '你对福利制度的看法是？',
+    options: [
+      { text: '福利越少越好，靠自己', score: 1 },
+      { text: '适度福利，不养懒人', score: 2 },
+      { text: '高福利，保障每个人', score: 3 },
+      { text: '全面福利，从摇篮到坟墓', score: 4 }
+    ]
+  },
+  {
+    text: '你对税收的态度是？',
+    options: [
+      { text: '税收越低越好', score: 1 },
+      { text: '适度税收，合理使用', score: 2 },
+      { text: '高税收换高质量公共服务', score: 3 },
+      { text: '愿意交高税，只要社会公平', score: 4 }
+    ]
+  },
+  {
+    text: '你对移民政策的看法是？',
+    options: [
+      { text: '严格限制移民', score: 1 },
+      { text: '有选择地接受', score: 2 },
+      { text: '相对开放，吸引人才', score: 3 },
+      { text: '完全开放，多元包容', score: 4 }
+    ]
+  },
+
+  /* ---------- 维度 6：集团与商业生态（3 题） ---------- */
+  {
+    text: '你认为经济应该由谁主导？',
+    options: [
+      { text: '大企业和财团', score: 1 },
+      { text: '大企业为主，小企业补充', score: 2 },
+      { text: '中小企业百花齐放', score: 3 },
+      { text: '完全自由竞争，优胜劣汰', score: 4 }
+    ]
+  },
+  {
+    text: '你对垄断的态度是？',
+    options: [
+      { text: '垄断能带来稳定', score: 1 },
+      { text: '可以接受适度垄断', score: 2 },
+      { text: '垄断有害，应该限制', score: 3 },
+      { text: '必须彻底反垄断', score: 4 }
+    ]
+  },
+  {
+    text: '你更愿意在哪种公司工作？',
+    options: [
+      { text: '大型国企或财团', score: 1 },
+      { text: '大型跨国公司', score: 2 },
+      { text: '中型企业', score: 3 },
+      { text: '初创小公司', score: 4 }
+    ]
+  },
+
+  /* ---------- 维度 7：全球化思想与价值观（3 题） ---------- */
+  {
+    text: '你对多元文化的态度是？',
+    options: [
+      { text: '更希望保持本土文化', score: 1 },
+      { text: '可以接受一些外来文化', score: 2 },
+      { text: '喜欢多元文化融合', score: 3 },
+      { text: '世界公民，文化无国界', score: 4 }
+    ]
+  },
+  {
+    text: '你更认同哪种价值观？',
+    options: [
+      { text: '集体利益高于个人', score: 1 },
+      { text: '个人与集体平衡', score: 2 },
+      { text: '个人自由优先', score: 3 },
+      { text: '极致的个人主义', score: 4 }
+    ]
+  },
+  {
+    text: '你希望生活在怎样的社会？',
+    options: [
+      { text: '传统、稳定、同质化', score: 1 },
+      { text: '逐步开放，稳中求变', score: 2 },
+      { text: '国际化、多元', score: 3 },
+      { text: '完全全球化、无边界', score: 4 }
+    ]
+  }
+];
+
+/* ---------------------------------------------------------
+ * 三、国家类型数据库
+ * 每个类型的 scores 为 7 维标准分（1-5 分），
+ * 顺序与 DIMENSIONS 一致。
+ * --------------------------------------------------------- */
+const TYPES = [
+  {
+    id: 'welfare',
+    name: '高福利平衡型',
+    desc: '你向往一个把“人”放在中心的社会。高税收换来全民医疗、免费教育和充足的育儿假。工作不是生活的全部，下班后的时间属于家庭、爱好和自然。社会信任度高，贫富差距小，人们不必为基本生存焦虑，可以更从容地规划人生。',
+    tags: ['社会保障', '工作生活平衡', '公共服务', '社会信任'],
+    countries: ['瑞典', '挪威', '丹麦', '荷兰', '加拿大'],
+    scores: [2, 2, 3, 1.5, 4.5, 3.5, 4]
+  },
+  {
+    id: 'competitive',
+    name: '竞争进取型',
+    desc: '你适合一个崇尚个人奋斗、机会遍地但竞争激烈的环境。这里奖励敢想敢干的人，创业文化浓厚，失败被视为经验而非污点。高收入伴随高压力，社会鼓励你不断突破天花板。如果你渴望用才华和汗水换取阶层跃升，这里就是你的舞台。',
+    tags: ['个人奋斗', '商业机会', '创新活跃', '高竞争'],
+    countries: ['美国', '新加坡', '以色列', '瑞士'],
+    scores: [4.5, 3, 4, 4.5, 1.5, 4, 4]
+  },
+  {
+    id: 'orderly',
+    name: '秩序协作型',
+    desc: '你适合一个制度严谨、社会秩序感强的国家。这里的人们重视规则、契约和长期规划，公共事务运转高效。集体意识强，个人自由让位于社会和谐。生活节奏稳定，职业路径清晰，虽然创新速度可能不快，但一切都有章可循，让人安心。',
+    tags: ['社会秩序', '集体意识', '制度严谨', '长期稳定'],
+    countries: ['德国', '日本', '瑞士', '奥地利'],
+    scores: [2, 2.5, 3, 2, 3, 2, 2.5]
+  },
+  {
+    id: 'hub',
+    name: '开放枢纽型',
+    desc: '你适合一个全球化程度极高、文化多元的枢纽国家。这里移民友好，英语普及，商业政策开放，来自世界各地的人才汇聚于此。你可以在一天内吃到五个国家的菜，和十个国籍的同事开会。这里不问你从哪里来，只问你能创造什么。',
+    tags: ['全球化', '移民友好', '文化多元', '商业开放'],
+    countries: ['阿联酋', '新加坡', '澳大利亚', '加拿大'],
+    scores: [3.5, 3.5, 4, 4, 3.5, 4, 5]
+  },
+  {
+    id: 'nature',
+    name: '自然松弛型',
+    desc: '你适合一个自然环境优越、生活节奏缓慢的地方。这里的人们热爱户外，周末去徒步、冲浪或露营。工作是为了生活，而不是相反。社会氛围轻松，不攀比、不内卷，幸福感的来源是阳光、海滩和一杯悠闲的咖啡。适合想从快节奏中抽身的人。',
+    tags: ['自然环境', '慢节奏', '户外生活', '生活品质'],
+    countries: ['新西兰', '澳大利亚', '加拿大', '挪威'],
+    scores: [2, 4.5, 2.5, 2, 3.5, 3, 3]
+  },
+  {
+    id: 'rising',
+    name: '转型活力型',
+    desc: '你适合一个经济快速增长、社会充满活力的转型国家。这里机会多、变化快，制度还在完善中，但处处是上升通道。年轻人多，创业氛围浓，虽然有时会感到混乱，但那种“一切皆有可能”的兴奋感让人上瘾。适合愿意和城市一起成长的人。',
+    tags: ['经济增长', '机会多', '社会活力', '制度完善中'],
+    countries: ['越南', '印度', '波兰', '捷克'],
+    scores: [3.5, 3.5, 2, 4, 2, 3.5, 3]
+  }
+];
+
+/* ---------------------------------------------------------
+ * 四、状态管理
+ * --------------------------------------------------------- */
+let currentIndex = 0;                                  // 当前题号（0-20）
+let answers = new Array(QUESTIONS.length).fill(null);  // 每题选择的选项下标
+let isLocked = false;                                  // 答题动画期间锁定
+
+/* DOM 引用 */
+const screens = {
+  start:  document.getElementById('screen-start'),
+  quiz:   document.getElementById('screen-quiz'),
+  result: document.getElementById('screen-result')
+};
+const btnPrev = document.getElementById('btn-prev');
+
+/* ---------------------------------------------------------
+ * 五、页面切换
+ * --------------------------------------------------------- */
+function showScreen(name) {
+  Object.values(screens).forEach(s => s.classList.remove('active'));
+  screens[name].classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+/* ---------------------------------------------------------
+ * 六、进度更新
+ * --------------------------------------------------------- */
+function updateProgress() {
+  const current = currentIndex + 1;
+  const percent = Math.round((current / QUESTIONS.length) * 100);
+  document.getElementById('current-q').textContent = current;
+  document.getElementById('progress-percent').textContent = percent + '%';
+  document.getElementById('progress-fill').style.width = percent + '%';
+}
+
+/* ---------------------------------------------------------
+ * 七、渲染题目
+ * --------------------------------------------------------- */
+function renderQuestion() {
+  const q = QUESTIONS[currentIndex];
+  document.getElementById('question-text').textContent = q.text;
+
+  const optionsEl = document.getElementById('options');
+  optionsEl.innerHTML = '';
+
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'option-btn';
+
+    // 回显之前的选择
+    if (answers[currentIndex] === i) {
+      btn.classList.add('selected');
+    }
+
+    btn.innerHTML =
+      '<span class="option-letter">' + 'ABCD'[i] + '</span>' +
+      '<span class="option-text">' + opt.text + '</span>';
+
+    btn.addEventListener('click', () => selectOption(i, btn));
+    optionsEl.appendChild(btn);
+  });
+
+  updateProgress();
+  btnPrev.disabled = currentIndex === 0;
+}
+
+/* ---------------------------------------------------------
+ * 八、选择选项
+ * --------------------------------------------------------- */
+function selectOption(optionIndex, btn) {
+  if (isLocked) return;
+  isLocked = true;
+
+  // 记录答案
+  answers[currentIndex] = optionIndex;
+
+  // 视觉反馈
+  document.querySelectorAll('.option-btn').forEach(b => {
+    b.classList.remove('selected');
+    b.disabled = true;
+  });
+  btn.classList.add('selected');
+
+  // 自动进入下一题
+  setTimeout(() => {
+    isLocked = false;
+    goNext();
+  }, 350);
+}
+
+/* ---------------------------------------------------------
+ * 九、前进 / 后退
+ * --------------------------------------------------------- */
+function goNext() {
+  if (answers[currentIndex] === null) return;
+
+  if (currentIndex < QUESTIONS.length - 1) {
+    currentIndex++;
+    renderQuestion();
+  } else {
+    renderResult();
+    showScreen('result');
+  }
+}
+
+function goPrev() {
+  if (isLocked || currentIndex === 0) return;
+  currentIndex--;
+  renderQuestion();
+}
+
+/* ---------------------------------------------------------
+ * 十、结果计算
+ * --------------------------------------------------------- */
+function calculateResult() {
+  // 1. 计算 7 个维度的平均分（1-4），映射到 1-5
+  const dimScores = [];
+  for (let d = 0; d < 7; d++) {
+    const start = d * 3;
+    let sum = 0;
+    for (let i = 0; i < 3; i++) {
+      const optionIndex = answers[start + i];
+      sum += QUESTIONS[start + i].options[optionIndex].score;
+    }
+    const avg = sum / 3;          // 1-4
+    dimScores.push(avg * 1.25);   // 映射到 1.25-5
+  }
+
+  // 2. 计算与每个类型的欧几里得距离
+  const maxDistance = Math.sqrt(7 * 16); // 每个维度最大差 4，sqrt(112)
+
+  const results = TYPES.map(type => {
+    let dist = 0;
+    for (let i = 0; i < 7; i++) {
+      dist += Math.pow(dimScores[i] - type.scores[i], 2);
+    }
+    dist = Math.sqrt(dist);
+
+    // 用距离反推匹配百分比
+    const percent = Math.round(100 - (dist / maxDistance) * 100);
+    return { type, percent, dimScores };
+  });
+
+  // 3. 按匹配度降序排序，取前 2
+  results.sort((a, b) => b.percent - a.percent);
+  return results.slice(0, 2);
+}
+
+/* ---------------------------------------------------------
+ * 十一、渲染结果
+ * --------------------------------------------------------- */
+function renderResult() {
+  const topResults = calculateResult();
+  const container = document.getElementById('result-cards');
+  container.innerHTML = '';
+
+  topResults.forEach((item, index) => {
+    const { type, percent, dimScores } = item;
+    const isTop = index === 0;
+
+    const card = document.createElement('div');
+    card.className = 'result-card' + (isTop ? ' top-match' : '');
+
+    // 构建 7 维对比条形图
+    let chartHTML = '';
+    for (let i = 0; i < 7; i++) {
+      const userPercent = (dimScores[i] / 5) * 100;
+      const typePercent = (type.scores[i] / 5) * 100;
+
+      chartHTML +=
+        '<div class="chart-row">' +
+          '<div class="chart-label">' + DIMENSIONS[i].label + '</div>' +
+          '<div class="chart-track">' +
+            '<div class="chart-fill" data-width="' + userPercent + '" style="width: 0%"></div>' +
+            '<div class="chart-marker" style="left: ' + typePercent + '%"></div>' +
+          '</div>' +
+        '</div>';
+    }
+
+    card.innerHTML =
+      '<div class="card-header">' +
+        '<div>' +
+          '<span class="card-rank' + (isTop ? '' : ' second') + '">' +
+            (isTop ? '最佳匹配' : '次佳匹配') +
+          '</span>' +
+          '<div class="card-name">' + type.name + '</div>' +
+        '</div>' +
+        '<div class="card-match">' +
+          '<div class="match-percent">' + percent + '%</div>' +
+          '<div class="match-label">匹配度</div>' +
+        '</div>' +
+      '</div>' +
+      '<p class="card-desc">' + type.desc + '</p>' +
+      '<div class="card-tags">' +
+        type.tags.map(tag => '<span class="tag">' + tag + '</span>').join('') +
+      '</div>' +
+      '<div class="card-countries"><strong>代表国家：</strong>' +
+        type.countries.join(' · ') +
+      '</div>' +
+      '<div class="card-chart-title">' +
+        '<span>7 维得分对比</span>' +
+        '<div class="chart-legend">' +
+          '<div class="legend-item"><span class="legend-dot user"></span>你的得分</div>' +
+          '<div class="legend-item"><span class="legend-dot type"></span>该类型标准</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="chart-container">' + chartHTML + '</div>';
+
+    container.appendChild(card);
+  });
+
+  // 触发条形图动画
+  requestAnimationFrame(() => {
+    container.querySelectorAll('.chart-fill').forEach((fill, i) => {
+      setTimeout(() => {
+        fill.style.width = fill.dataset.width + '%';
+      }, 100 + i * 40);
+    });
+  });
+}
+
+/* ---------------------------------------------------------
+ * 十二、重置与事件绑定
+ * --------------------------------------------------------- */
+function resetTest() {
+  currentIndex = 0;
+  answers = new Array(QUESTIONS.length).fill(null);
+  isLocked = false;
+
+  document.getElementById('options').innerHTML = '';
+  document.getElementById('progress-fill').style.width = '0%';
+  document.getElementById('result-cards').innerHTML = '';
+
+  showScreen('start');
+}
+
+/* 开始测试 */
+document.getElementById('btn-start').addEventListener('click', () => {
+  currentIndex = 0;
+  answers = new Array(QUESTIONS.length).fill(null);
+  isLocked = false;
+
+  renderQuestion();
+  showScreen('quiz');
+});
+
+/* 上一题 */
+btnPrev.addEventListener('click', goPrev);
+
+/* 重新测试 */
+document.getElementById('btn-restart').addEventListener('click', resetTest);
+
+/* 初始化 */
+showScreen('start');
+</script>
+
+</body>
+</html>
