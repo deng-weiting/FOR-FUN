@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>汉密尔顿：你是哪一位？</title>
+<style>
+/* =========================================================
+   一、基础重置与全局样式
+   ========================================================= */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  height: 100%;
+}
+
+body {
+  min-height: 100vh;
+  display: flex;
+  padding: 40px 20px;
+
+  /* 复古羊皮纸底色：暖色径向渐变 + 细微横向纹理 */
+  background-color: #e8d9c0;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% 0%, rgba(255, 250, 235, 0.7), transparent 60%),
+    radial-gradient(ellipse 60% 40% at 50% 100%, rgba(180, 150, 110, 0.25), transparent 60%),
+    repeating-linear-gradient(
+      0deg,
+      transparent 0px,
+      transparent 2px,
+      rgba(139, 111, 71, 0.025) 2px,
+      rgba(139, 111, 71, 0.025) 3px
+    );
+
+  color: #3b2a1a;
+  font-family: Georgia, "Times New Roman", "Songti SC", "SimSun", serif;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* 四周轻微暗角，增强手稿的年代感 */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(100, 75, 40, 0.18) 100%);
+  z-index: 1;
+}
+
+/* =========================================================
+   二、页面容器
+   ========================================================= */
+#app {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 720px;
+  margin: auto;
+}
+
+/* 每屏共用的纸张卡片外观 */
+.screen {
+  display: none;
+  position: relative;
+  padding: 48px 42px 44px;
+  background: linear-gradient(145deg, #fdf9f0 0%, #f7eedc 50%, #f0e4ce 100%);
+  border: 1px solid #c9b28a;
+  border-radius: 2px;
+  box-shadow:
+    0 24px 60px -24px rgba(59, 42, 26, 0.45),
+    0 0 0 1px rgba(201, 178, 138, 0.25) inset,
+    inset 0 0 80px rgba(196, 169, 125, 0.08);
+}
+
+/* 卡片内嵌细框 */
+.screen::before {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border: 1px solid rgba(139, 111, 71, 0.18);
+  pointer-events: none;
+}
+
+/* 仅当前屏幕显示，并播放淡入动画 */
+.screen.active {
+  display: block;
+  animation: screenIn 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+@keyframes screenIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* =========================================================
+   三、开始页
+   ========================================================= */
+.start-inner {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+}
+
+.start-ornament {
+  font-size: 13px;
+  letter-spacing: 0.4em;
+  text-indent: 0.4em;
+  color: #a88a5a;
+  margin-bottom: 20px;
+}
+
+.title {
+  font-size: clamp(38px, 9vw, 60px);
+  font-weight: 400;
+  letter-spacing: 0.25em;
+  text-indent: 0.25em;
+  color: #4a3526;
+  text-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.6),
+    0 2px 6px rgba(59, 42, 26, 0.12);
+}
+
+.subtitle {
+  margin-top: 14px;
+  font-size: clamp(16px, 3.6vw, 20px);
+  font-weight: 400;
+  letter-spacing: 0.5em;
+  text-indent: 0.5em;
+  color: #b8860b;
+}
+
+/* 金色分隔线 */
+.divider {
+  position: relative;
+  width: 180px;
+  height: 1px;
+  margin: 30px auto;
+  background: linear-gradient(90deg, transparent, #c9b28a, transparent);
+}
+
+.divider::after {
+  content: "✦";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 0 12px;
+  background: #f7eedc;
+  font-size: 10px;
+  color: #b8860b;
+}
+
+.intro {
+  max-width: 480px;
+  margin: 0 auto 36px;
+  font-size: 15px;
+  line-height: 2.1;
+  letter-spacing: 0.03em;
+  color: #6b5a44;
+}
+
+/* 主按钮 */
+.btn-primary {
+  display: inline-block;
+  padding: 14px 48px;
+  font-family: inherit;
+  font-size: 16px;
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+  color: #f5ebd9;
+  background: linear-gradient(180deg, #5c4030 0%, #4a3526 100%);
+  border: 1px solid #8b6f47;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: all 0.35s ease;
+}
+
+.btn-primary:hover {
+  background: linear-gradient(180deg, #d4af37 0%, #b8860b 100%);
+  color: #2b1d0e;
+  border-color: #d4af37;
+  box-shadow:
+    0 0 32px rgba(184, 134, 11, 0.45),
+    0 10px 24px -10px rgba(59, 42, 26, 0.5);
+  transform: translateY(-2px);
+}
+
+.btn-primary:active {
+  transform: translateY(0);
+}
+
+.hint {
+  margin-top: 20px;
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  color: #a08a6a;
+}
+
+/* =========================================================
+   四、答题页
+   ========================================================= */
+.quiz-top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.q-counter {
+  flex: 0 0 auto;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  color: #8b6f47;
+  font-variant-numeric: tabular-nums;
+}
+
+.q-counter strong {
+  font-size: 17px;
+  font-weight: 400;
+  color: #b8860b;
+}
+
+.progress-track {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: #e0d2b8;
+  overflow: hidden;
+}
+
+.progress-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #8b6f47, #d4af37);
+  box-shadow: 0 0 10px rgba(184, 134, 11, 0.4);
+  transition: width 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.question-text {
+  margin: 0 0 26px;
+  min-height: 56px;
+  font-size: clamp(18px, 3.6vw, 21px);
+  font-weight: 400;
+  line-height: 1.8;
+  letter-spacing: 0.02em;
+  color: #3b2a1a;
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 选项按钮 */
+.option-btn {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  padding: 16px 20px;
+  margin-bottom: 12px;
+  font-family: inherit;
+  font-size: 15.5px;
+  line-height: 1.7;
+  text-align: left;
+  color: #3b2a1a;
+  background: rgba(255, 250, 240, 0.55);
+  border: 1px solid #d4c4a8;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  animation: optionIn 0.4s ease backwards;
+}
+
+@keyframes optionIn {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.option-btn:hover:not(:disabled) {
+  border-color: #b8860b;
+  background: #fffdf7;
+  transform: translateX(4px);
+  box-shadow:
+    -4px 0 0 0 #b8860b,
+    0 6px 20px -8px rgba(184, 134, 11, 0.25);
+}
+
+.option-btn:disabled {
+  cursor: default;
+}
+
+.option-btn.selected {
+  border-color: #b8860b;
+  background: #fdf5e2;
+  box-shadow: -4px 0 0 0 #b8860b;
+}
+
+/* 选项序号圆圈 */
+.option-letter {
+  flex: 0 0 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: #8b6f47;
+  border: 1px solid #c9b28a;
+  border-radius: 50%;
+  transition: all 0.3s ease;
+}
+
+.option-btn:hover:not(:disabled) .option-letter,
+.option-btn.selected .option-letter {
+  background: #b8860b;
+  color: #fff;
+  border-color: #b8860b;
+}
+
+/* 答题页底部导航 */
+.quiz-bottom {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(139, 111, 71, 0.15);
+}
+
+.btn-ghost {
+  padding: 10px 24px;
+  font-family: inherit;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  color: #8b6f47;
+  background: transparent;
+  border: 1px solid #d4c4a8;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.btn-ghost:hover:not(:disabled) {
+  color: #4a3526;
+  border-color: #b8860b;
+  background: rgba(184, 134, 11, 0.06);
+  box-shadow: 0 0 18px rgba(184, 134, 11, 0.15);
+}
+
+.btn-ghost:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+/* =========================================================
+   五、结果页
+   ========================================================= */
+#screen-result {
+  /* 这两个变量由 JS 根据匹配角色动态注入 */
+  --accent: #b8860b;
+  --accent-soft: rgba(184, 134, 11, 0.25);
+}
+
+.result-inner {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+}
+
+.result-eyebrow {
+  margin-bottom: 16px;
+  font-size: 12px;
+  letter-spacing: 0.5em;
+  text-indent: 0.5em;
+  color: #a08a6a;
+}
+
+.result-name {
+  font-size: clamp(34px, 8vw, 50px);
+  font-weight: 400;
+  letter-spacing: 0.15em;
+  text-indent: 0.15em;
+  color: var(--accent);
+  text-shadow: 0 2px 6px rgba(59, 42, 26, 0.15);
+}
+
+.result-en {
+  margin-top: 10px;
+  font-size: 11px;
+  letter-spacing: 0.4em;
+  text-indent: 0.4em;
+  color: #a08a6a;
+}
+
+.result-quote {
+  max-width: 540px;
+  margin: 28px auto 24px;
+  padding: 18px 10px;
+  font-size: 15px;
+  line-height: 1.9;
+  color: #6b5a44;
+  border-top: 1px solid rgba(139, 111, 71, 0.2);
+  border-bottom: 1px solid rgba(139, 111, 71, 0.2);
+  font-style: italic;
+}
+
+.result-desc {
+  max-width: 560px;
+  margin: 0 auto 24px;
+  font-size: 15px;
+  line-height: 2.1;
+  text-align: left;
+  color: #4a3526;
+}
+
+/* 性格标签 */
+.traits {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 32px;
+}
+
+.trait {
+  padding: 5px 16px;
+  font-size: 12.5px;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+  border: 1px solid var(--accent-soft);
+  border-radius: 999px;
+  background: rgba(255, 250, 240, 0.5);
+}
+
+/* 区块小标题 */
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 20px;
+  font-size: 12px;
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+  color: #a08a6a;
+}
+
+.section-title::before,
+.section-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(139, 111, 71, 0.25), transparent);
+}
+
+/* ---------- 四维倾向条 ---------- */
+.dims {
+  max-width: 560px;
+  margin: 0 auto 32px;
+  text-align: left;
+}
+
+.dim-row {
+  margin-bottom: 18px;
+}
+
+.dim-row:last-child {
+  margin-bottom: 0;
+}
+
+.dim-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 7px;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+
+.dim-side {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.dim-name {
+  color: #8b6f47;
+  transition: color 0.4s ease;
+}
+
+.dim-name.win {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.dim-letter {
+  font-size: 10.5px;
+  color: #a08a6a;
+}
+
+.dim-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: #e8dcc8;
+  overflow: hidden;
+}
+
+.dim-fill {
+  width: 0%;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent), rgba(212, 175, 55, 0.7));
+  transition: width 0.85s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.dim-nums {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 11px;
+  color: #a08a6a;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 逐题回顾 ---------- */
+.review {
+  max-width: 560px;
+  margin: 0 auto 26px;
+  text-align: left;
+  border: 1px solid #d4c4a8;
+  border-radius: 2px;
+  background: rgba(255, 250, 240, 0.4);
+}
+
+.review summary {
+  padding: 14px 18px;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  color: #8b6f47;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  transition: color 0.3s ease, background 0.3s ease;
+}
+
+.review summary::-webkit-details-marker {
+  display: none;
+}
+
+.review summary::before {
+  content: "▸";
+  display: inline-block;
+  margin-right: 10px;
+  color: #b8860b;
+  transition: transform 0.3s ease;
+}
+
+.review[open] summary::before {
+  content: "▾";
+}
+
+.review summary:hover {
+  color: #4a3526;
+  background: rgba(184, 134, 11, 0.04);
+}
+
+.review-list {
+  padding: 0 18px 8px;
+}
+
+.review-item {
+  padding: 15px 0;
+  border-top: 1px solid rgba(139, 111, 71, 0.12);
+}
+
+.review-q {
+  margin-bottom: 6px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #8b6f47;
+}
+
+.review-choice {
+  margin-bottom: 6px;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: #3b2a1a;
+}
+
+.review-choice b {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.review-read {
+  padding-left: 12px;
+  border-left: 2px solid var(--accent-soft);
+  font-size: 13px;
+  line-height: 1.9;
+  color: #6b5a44;
+}
+
+/* 维度代码展示 */
+.result-code {
+  margin-bottom: 30px;
+  font-size: 12px;
+  line-height: 2.1;
+  letter-spacing: 0.18em;
+  color: #a08a6a;
+}
+
+.result-code span {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* =========================================================
+   六、响应式
+   ========================================================= */
+@media (max-width: 560px) {
+  .screen {
+    padding: 36px 22px 32px;
+  }
+
+  .option-btn {
+    padding: 14px 16px;
+    font-size: 14.5px;
+    gap: 12px;
+  }
+
+  .option-letter {
+    flex-basis: 26px;
+    height: 26px;
+    font-size: 12px;
+  }
+
+  .intro {
+    font-size: 14px;
+  }
+
+  .result-desc,
+  .review-choice,
+  .review-read {
+    font-size: 13.5px;
+  }
+
+  .btn-ghost {
+    padding: 10px 18px;
+    font-size: 12.5px;
+  }
+}
+</style>
+</head>
+<body>
+
+<main id="app">
+
+  <!-- ==================== 开始页 ==================== -->
+  <section class="screen" id="screen-start">
+    <div class="start-inner">
+      <p class="start-ornament">✦ 1776 ✦</p>
+      <h1 class="title">汉密尔顿</h1>
+      <p class="subtitle">你是哪一位？</p>
+      <div class="divider"></div>
+      <p class="intro">
+        在命运的舞台上，每个人都有自己的 shot。<br>
+        十六个选择，看看你是《汉密尔顿》中的哪一位灵魂。
+      </p>
+      <button class="btn-primary" id="btn-start" type="button">开始测试</button>
+      <p class="hint">共 16 题 · 约 3 分钟 · 可返回上一题</p>
+    </div>
+  </section>
+
+  <!-- ==================== 答题页 ==================== -->
+  <section class="screen" id="screen-quiz">
+    <div class="quiz-top">
+      <span class="q-counter"><strong id="q-current">1</strong> / <span id="q-total">16</span></span>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+    </div>
+
+    <h2 class="question-text" id="question-text"></h2>
+    <div class="options" id="options"></div>
+
+    <div class="quiz-bottom">
+      <button class="btn-ghost" id="btn-prev" type="button">← 上一题</button>
+    </div>
+  </section>
+
+  <!-- ==================== 结果页 ==================== -->
+  <section class="screen" id="screen-result">
+    <div class="result-inner">
+      <p class="result-eyebrow">你的灵魂角色是</p>
+      <h2 class="result-name" id="result-name"></h2>
+      <p class="result-en" id="result-en"></p>
+      <blockquote class="result-quote" id="result-quote"></blockquote>
+      <p class="result-desc" id="result-desc"></p>
+      <div class="traits" id="result-traits"></div>
+
+      <div class="section-title">四维倾向</div>
+      <div class="dims" id="result-dims"></div>
+
+      <details class="review" id="review-box" open>
+        <summary>逐题回顾 · 你的选择如何塑造了你</summary>
+        <div class="review-list" id="review-list"></div>
+      </details>
+
+      <div class="result-code" id="result-code"></div>
+      <button class="btn-primary" id="btn-restart" type="button">重新测试</button>
+    </div>
+  </section>
+
+</main>
+
+<script>
+/* =========================================================
+ * 汉密尔顿：你是哪一位？ —— 趣味人格测试
+ * 纯原生 HTML + CSS + JavaScript，单文件运行，无任何外部依赖
+ *
+ * 四个维度：
+ *   A 野心  ←→  C 随性
+ *   I 理想  ←→  R 现实
+ *   S 锋芒  ←→  Q 内敛
+ *   L 忠诚  ←→  D 独立
+ *
+ * 每道题 4 个选项，每个选项只给 1 个字母加 1 分。
+ * 16 道题共 64 次加分，8 个字母各出现 8 次，保证均衡。
+ * ========================================================= */
+
+/* ---------------------------------------------------------
+ * 一、题库数据
+ * 每道题的 4 个选项分别对应 4 个字母，选项顺序即显示顺序。
+ * read 字段为该选项的个性化解读，展示在结果页的逐题回顾中。
+ * --------------------------------------------------------- */
+const QUESTIONS = [
+  {
+    text: '面对决斗，你会——',
+    options: [
+      { letter: 'A', text: '把这场决斗当作立威的机会，让所有人看到我的实力', read: '你把决斗看作立威的舞台，渴望在众人面前证明自己。' },
+      { letter: 'I', text: '如果信念需要我用生命去捍卫，我不会退缩', read: '你愿意为信念站上决斗场，哪怕代价是生命。' },
+      { letter: 'S', text: '当面指出对方的不是，让所有人知道谁对谁错', read: '你选择正面迎击，让所有人看清你的立场。' },
+      { letter: 'L', text: '如果是为了守护珍视的人，我会毫不犹豫地拔枪', read: '你拔枪的理由是守护，而不是虚荣。' }
+    ]
+  },
+  {
+    text: '面对写作，你会——',
+    options: [
+      { letter: 'C', text: '灵感来了就写，写不动就去喝一杯，不必强求', read: '你相信灵感自有来去，不为写作设限。' },
+      { letter: 'R', text: '先想想写出来的东西能带来什么实际好处', read: '你先算清写作能带来什么，再决定投入多少。' },
+      { letter: 'Q', text: '反复打磨，等到时机成熟再公之于众', read: '你习惯反复打磨，让作品替自己说话。' },
+      { letter: 'D', text: '只写自己想写的，不在乎别人怎么看', read: '你只为自己而写，不迎合任何人的期待。' }
+    ]
+  },
+  {
+    text: '面对政敌的挑衅，你会——',
+    options: [
+      { letter: 'A', text: '把这场争斗变成我上位的垫脚石', read: '你把冲突当作向上攀爬的阶梯。' },
+      { letter: 'R', text: '先评估对方的实力，再决定是战是和', read: '你先掂量双方实力，再决定进退。' },
+      { letter: 'S', text: '立刻写文章反击，字字见血', read: '你提笔反击，字字锋利，绝不退让。' },
+      { letter: 'D', text: '不屑于纠缠，继续走我自己的路', read: '你不屑纠缠，继续走自己的路。' }
+    ]
+  },
+  {
+    text: '面对爱情，你会——',
+    options: [
+      { letter: 'C', text: '爱了就爱了，不强求结局，享受当下就好', read: '你相信缘分，不强求结局，享受当下。' },
+      { letter: 'I', text: '相信真爱值得等待，也值得为之付出一切', read: '你愿意为真爱等待，也愿意为它燃烧。' },
+      { letter: 'Q', text: '把感情藏在心里，用行动而不是言语去表达', read: '你把深情藏在行动里，而不是挂在嘴边。' },
+      { letter: 'L', text: '一旦认定一个人，会用一生去守护', read: '一旦认定，你便用一生去守护。' }
+    ]
+  },
+  {
+    text: '面对战争，你会——',
+    options: [
+      { letter: 'A', text: '战争是建功立业的最好舞台，我要抓住这个机会', read: '你把战场看作建功立业的舞台。' },
+      { letter: 'I', text: '这是为了自由与正义而战，我必须站在最前线', read: '你为自由与正义而战，愿意冲在最前。' },
+      { letter: 'Q', text: '在后方运筹帷幄，用谋略而不是蛮力取胜', read: '你选择在后方运筹帷幄，以谋略取胜。' },
+      { letter: 'D', text: '按照自己的判断行动，不盲从任何人的命令', read: '你按自己的判断行动，不盲从命令。' }
+    ]
+  },
+  {
+    text: '面对金钱，你会——',
+    options: [
+      { letter: 'C', text: '钱够花就行，我更愿意把时间花在享受生活上', read: '钱够用就好，你更在意生活的滋味。' },
+      { letter: 'R', text: '精打细算，确保每一分钱都用在刀刃上', read: '你精打细算，让每一分钱都花在刀刃上。' },
+      { letter: 'S', text: '大胆投资，赚了就炫耀，赔了也认', read: '你敢于大胆投资，也敢于承担风险。' },
+      { letter: 'L', text: '把钱花在家人和朋友身上，让他们过得更好', read: '你愿意为家人和朋友慷慨解囊。' }
+    ]
+  },
+  {
+    text: '面对家庭，你会——',
+    options: [
+      { letter: 'A', text: '努力让家族的名字被历史记住', read: '你希望家族的名字被历史记住。' },
+      { letter: 'R', text: '先确保家人衣食无忧，再谈其他', read: '你先确保家人衣食无忧，再谈其他。' },
+      { letter: 'Q', text: '默默承担，把压力藏起来，不让家人担心', read: '你默默承担压力，不让家人担心。' },
+      { letter: 'L', text: '家庭永远是第一位，愿意为它放弃一切', read: '家庭永远是第一位，你愿意为它放弃一切。' }
+    ]
+  },
+  {
+    text: '面对权力，你会——',
+    options: [
+      { letter: 'C', text: '权力太累人，我更愿意做个自由自在的旁观者', read: '你觉得权力太累人，更愿意自由自在。' },
+      { letter: 'I', text: '权力应该用来实现理想，而不是满足私欲', read: '你认为权力应该用来实现理想，而非满足私欲。' },
+      { letter: 'S', text: '全力争取，让所有人都看到我的能力', read: '你全力争取，让所有人看到你的能力。' },
+      { letter: 'D', text: '不依附任何权力，也不被任何权力束缚', read: '你不依附权力，也不被权力束缚。' }
+    ]
+  },
+  {
+    text: '面对失败，你会——',
+    options: [
+      { letter: 'A', text: '失败只会让我更渴望成功，我会卷土重来', read: '失败只会让你更渴望成功，你会卷土重来。' },
+      { letter: 'I', text: '只要信念还在，失败就只是暂时的挫折', read: '只要信念还在，失败就只是暂时的挫折。' },
+      { letter: 'S', text: '公开承认失败，然后证明我还能站起来', read: '你公开承认失败，然后证明自己还能站起来。' },
+      { letter: 'D', text: '独自消化失败，不向任何人诉苦', read: '你独自消化失败，不向任何人诉苦。' }
+    ]
+  },
+  {
+    text: '面对朋友，你会——',
+    options: [
+      { letter: 'C', text: '朋友就是一起喝酒聊天的，不必太较真', read: '朋友就是一起喝酒聊天的，不必太较真。' },
+      { letter: 'R', text: '选择能互相帮助、共同进步的朋友', read: '你选择能互相帮助、共同进步的朋友。' },
+      { letter: 'Q', text: '默默记住谁在我困难时帮过我', read: '你默默记住谁在你困难时帮过你。' },
+      { letter: 'L', text: '朋友有难，我一定会第一个站出来', read: '朋友有难，你一定第一个站出来。' }
+    ]
+  },
+  {
+    text: '面对名声，你会——',
+    options: [
+      { letter: 'A', text: '名声是权力的敲门砖，我会好好利用它', read: '名声是权力的敲门砖，你会好好利用它。' },
+      { letter: 'R', text: '名声是双刃剑，我会小心经营，不让它反噬', read: '名声是双刃剑，你小心经营，不让它反噬。' },
+      { letter: 'S', text: '我要让我的名字传遍每一个角落', read: '你要让自己的名字传遍每一个角落。' },
+      { letter: 'L', text: '我宁愿默默无闻，只要我守护的人平安', read: '你宁愿默默无闻，只要守护的人平安。' }
+    ]
+  },
+  {
+    text: '面对选择，你会——',
+    options: [
+      { letter: 'C', text: '跟着感觉走，选哪个都不后悔', read: '你跟着感觉走，选哪个都不后悔。' },
+      { letter: 'I', text: '选择那条更接近我信念的路', read: '你选择那条更接近信念的路。' },
+      { letter: 'Q', text: '把所有选项想清楚，再做决定', read: '你把所有选项想清楚，再做决定。' },
+      { letter: 'D', text: '选那条没人走过的路，自己闯', read: '你选那条没人走过的路，自己闯。' }
+    ]
+  },
+  {
+    text: '面对背叛，你会——',
+    options: [
+      { letter: 'A', text: '背叛者只是我成功路上的小障碍，我会让他付出代价', read: '背叛者只是你成功路上的小障碍，你会让他付出代价。' },
+      { letter: 'I', text: '我会感到痛心，但不会因此放弃对人性的信念', read: '你会痛心，但不会因此放弃对人性的信念。' },
+      { letter: 'Q', text: '我不会声张，但会永远记住这笔账', read: '你不会声张，但会永远记住这笔账。' },
+      { letter: 'L', text: '被背叛很痛，但我会先想想是不是我哪里做得不够', read: '被背叛很痛，但你会先想想是不是自己做得不够。' }
+    ]
+  },
+  {
+    text: '面对死亡，你会——',
+    options: [
+      { letter: 'C', text: '死亡是每个人都要面对的，活好当下就够了', read: '死亡是每个人都要面对的，活好当下就够了。' },
+      { letter: 'R', text: '我会提前安排好身后事，不给别人添麻烦', read: '你会提前安排好身后事，不给别人添麻烦。' },
+      { letter: 'S', text: '如果死亡不可避免，我要轰轰烈烈地走', read: '如果死亡不可避免，你要轰轰烈烈地走。' },
+      { letter: 'D', text: '我会独自面对，不需要任何人的怜悯', read: '你会独自面对，不需要任何人的怜悯。' }
+    ]
+  },
+  {
+    text: '面对未来，你会——',
+    options: [
+      { letter: 'A', text: '未来是我亲手打造的帝国，我要掌控它', read: '未来是你亲手打造的帝国，你要掌控它。' },
+      { letter: 'R', text: '未来充满变数，我会做好最坏的打算', read: '未来充满变数，你会做好最坏的打算。' },
+      { letter: 'Q', text: '未来不必想太远，一步一个脚印就好', read: '未来不必想太远，一步一个脚印就好。' },
+      { letter: 'D', text: '未来属于我自己，我不需要任何人替我规划', read: '未来属于你自己，你不需要任何人替你规划。' }
+    ]
+  },
+  {
+    text: '面对自我，你会——',
+    options: [
+      { letter: 'C', text: '我就是我，随性自在，不想被定义', read: '你就是你，随性自在，不想被定义。' },
+      { letter: 'I', text: '我为我所相信的东西而活，这就是我的全部', read: '你为你所相信的东西而活，这就是你的全部。' },
+      { letter: 'S', text: '我知道我要什么，也敢大声说出来', read: '你知道自己要什么，也敢大声说出来。' },
+      { letter: 'L', text: '我的价值，在于我能为我爱的人做些什么', read: '你的价值，在于你能为你爱的人做些什么。' }
+    ]
+  }
+];
+
+/* ---------------------------------------------------------
+ * 二、角色数据
+ * --------------------------------------------------------- */
+const CHARACTERS = {
+  hamilton: {
+    name: '亚历山大·汉密尔顿',
+    en: 'ALEXANDER HAMILTON',
+    color: '#b8860b',
+    quote: '“I am not throwing away my shot!”',
+    desc: '你是永不满足的野心家，手中的笔比枪更锋利。你为理想燃烧，为功业奔走，从不掩饰自己的锋芒。你相信历史会记住你的名字，也愿意为此付出一切代价。你独立而倔强，即便全世界与你为敌，你也要写下自己的篇章。',
+    traits: ['野心勃勃', '理想主义', '锋芒毕露', '独立不羁']
+  },
+  eliza: {
+    name: '伊丽莎白·斯凯勒',
+    en: 'ELIZA SCHUYLER',
+    color: '#7a9cc6',
+    quote: '“Look around, look around at how lucky we are to be alive right now.”',
+    desc: '你是风暴中的锚点，温柔却无比坚韧。你把家庭放在心尖，用沉默的忠诚守护所爱之人。你不追逐聚光灯，却在最艰难的时刻撑起一切。你的力量不在于呐喊，而在于无论发生什么，你都会留在原地，成为别人的依靠。',
+    traits: ['温柔坚韧', '忠诚守护', '内敛沉静', '随遇而安']
+  },
+  angelica: {
+    name: '安杰丽卡·斯凯勒',
+    en: 'ANGELICA SCHUYLER',
+    color: '#8e5a8a',
+    quote: '“I\'m looking for a mind at work.”',
+    desc: '你是清醒而聪慧的谋士，看得透局势，也看得透人心。你有野心，却懂得克制；你锋芒毕露，却始终忠于家人。你把最深的感情藏在理智背后，宁可自己退让，也要守护你在乎的人。你的通透，是一种高级的温柔。',
+    traits: ['聪慧清醒', '锋芒内蕴', '理想主义', '忠诚家人']
+  },
+  burr: {
+    name: '亚伦·伯尔',
+    en: 'AARON BURR',
+    color: '#5a6b7a',
+    quote: '“Wait for it.”',
+    desc: '你是耐心的机会主义者，懂得等待，也懂得隐忍。你不轻易亮出底牌，总是在最合适的时机出手。你渴望成功，却不愿冒险；你内敛而独立，永远给自己留一条后路。你相信，只要等得够久，属于你的时刻终会到来。',
+    traits: ['耐心隐忍', '现实务实', '内敛深沉', '独立自保']
+  },
+  washington: {
+    name: '乔治·华盛顿',
+    en: 'GEORGE WASHINGTON',
+    color: '#7a5c3e',
+    quote: '“History has its eyes on you.”',
+    desc: '你是沉稳的掌舵者，肩上扛着整个国家的重量。你不追求个人荣耀，只在意责任与秩序。你内敛、克制，用行动而不是言语领导众人。你知道历史在看着你，所以你每一步都走得小心翼翼。你是风暴中最可靠的那根桅杆。',
+    traits: ['沉稳可靠', '责任至上', '内敛克制', '忠诚担当']
+  },
+  jefferson: {
+    name: '托马斯·杰斐逊',
+    en: 'THOMAS JEFFERSON',
+    color: '#b04a6e',
+    quote: '“Life, liberty, and the pursuit of happiness.”',
+    desc: '你是张扬的浪漫主义者，才华横溢，风流不羁。你相信自由、平等与追求幸福，也乐于享受生活赐予的一切。你锋芒毕露，从不掩饰自己的观点，哪怕与全世界为敌。你活得热烈而洒脱，像一支燃烧的火炬，照亮自己也照亮别人。',
+    traits: ['张扬洒脱', '才华横溢', '浪漫不羁', '锋芒毕露']
+  },
+  lafayette: {
+    name: '拉法叶侯爵',
+    en: 'MARQUIS DE LAFAYETTE',
+    color: '#3f6fa8',
+    quote: '“I\'m takin\' this horse by the reins.”',
+    desc: '你是热血的理想主义者，为自由可以奔赴千里。你意气风发，敢想敢做，永远冲在最前面。你忠诚于理想，也忠诚于战友，愿意为信念赌上一切。你的眼中永远有光，因为你相信，这个世界值得被改变。',
+    traits: ['热血理想', '意气风发', '忠诚战友', '锋芒果敢']
+  },
+  philip: {
+    name: '菲利普·汉密尔顿',
+    en: 'PHILIP HAMILTON',
+    color: '#d48a3a',
+    quote: '“I\'m not gonna let \'em take my shot.”',
+    desc: '你是冲动的少年，渴望证明自己，也渴望守护家族的荣誉。你锋芒毕露，热血上头，有时会忘记后果。你忠诚于父亲，忠诚于家族，愿意为他们站上决斗场。你的勇敢让人动容，你的莽撞让人心疼。你还在成长，但你已经是个战士。',
+    traits: ['少年热血', '冲动果敢', '忠诚家族', '锋芒初露']
+  }
+};
+
+/* ---------------------------------------------------------
+ * 三、四字母代码 → 角色映射
+ * 16 种组合全部收录，保证任何结果都能匹配到角色。
+ * --------------------------------------------------------- */
+const CODE_TO_CHARACTER = {
+  // A 开头的 8 种
+  AISD: 'hamilton',
+  AIQD: 'hamilton',
+  AISL: 'angelica',
+  AIQL: 'angelica',
+  ARQD: 'burr',
+  ARQL: 'burr',
+  ARSD: 'jefferson',
+  ARSL: 'lafayette',
+
+  // C 开头的 8 种
+  CIQL: 'eliza',
+  CRQL: 'eliza',
+  CIQD: 'washington',
+  CRQD: 'washington',
+  CISL: 'philip',
+  CISD: 'philip',
+  CRSL: 'philip',
+  CRSD: 'philip'
+};
+
+/* ---------------------------------------------------------
+ * 四、维度定义（顺序：A/C、I/R、S/Q、L/D）
+ * --------------------------------------------------------- */
+const DIMENSIONS = [
+  { a: 'A', b: 'C', labelA: '野心', labelB: '随性' },
+  { a: 'I', b: 'R', labelA: '理想', labelB: '现实' },
+  { a: 'S', b: 'Q', labelA: '锋芒', labelB: '内敛' },
+  { a: 'L', b: 'D', labelA: '忠诚', labelB: '独立' }
+];
+
+/* ---------------------------------------------------------
+ * 五、状态管理
+ * --------------------------------------------------------- */
+let currentIndex = 0;                               // 当前题目索引（0 ~ 15）
+let answers = new Array(QUESTIONS.length).fill(null); // 每题选择的选项下标
+let scores = { A: 0, C: 0, I: 0, R: 0, S: 0, Q: 0, L: 0, D: 0 };
+let isLocked = false;                               // 答题动画期间锁定
+
+/* DOM 引用缓存 */
+const screens = {
+  start:  document.getElementById('screen-start'),
+  quiz:   document.getElementById('screen-quiz'),
+  result: document.getElementById('screen-result')
+};
+
+const btnPrev = document.getElementById('btn-prev');
+
+/* ---------------------------------------------------------
+ * 六、页面切换
+ * --------------------------------------------------------- */
+function showScreen(name) {
+  Object.keys(screens).forEach(key => screens[key].classList.remove('active'));
+  screens[name].classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+/* ---------------------------------------------------------
+ * 七、计分
+ * 根据 answers 重新计算全部维度得分，保证「上一题」修改答案后依然准确。
+ * --------------------------------------------------------- */
+function recalcScores() {
+  scores = { A: 0, C: 0, I: 0, R: 0, S: 0, Q: 0, L: 0, D: 0 };
+  answers.forEach((optionIndex, qIndex) => {
+    if (optionIndex === null) return;
+    const letter = QUESTIONS[qIndex].options[optionIndex].letter;
+    scores[letter] += 1;
+  });
+}
+
+/* ---------------------------------------------------------
+ * 八、答题流程
+ * --------------------------------------------------------- */
+function updateNavButtons() {
+  btnPrev.disabled = currentIndex === 0;
+}
+
+function renderQuestion() {
+  const question = QUESTIONS[currentIndex];
+
+  // 顶部进度
+  document.getElementById('q-current').textContent = currentIndex + 1;
+  document.getElementById('q-total').textContent = QUESTIONS.length;
+  const percent = ((currentIndex + 1) / QUESTIONS.length) * 100;
+  document.getElementById('progress-fill').style.width = percent + '%';
+
+  // 题干
+  document.getElementById('question-text').textContent = question.text;
+
+  // 选项
+  const optionsEl = document.getElementById('options');
+  optionsEl.innerHTML = '';
+
+  question.options.forEach((option, index) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'option-btn';
+    btn.style.animationDelay = (index * 60) + 'ms';
+
+    // 如果该题之前答过，回显选中状态
+    if (answers[currentIndex] === index) {
+      btn.classList.add('selected');
+    }
+
+    btn.innerHTML =
+      '<span class="option-letter">' + 'ABCD'[index] + '</span>' +
+      '<span class="option-text">' + option.text + '</span>';
+
+    btn.addEventListener('click', () => selectOption(index, btn));
+    optionsEl.appendChild(btn);
+  });
+
+  updateNavButtons();
+}
+
+/**
+ * 点击选项：记录答案 → 重新计分 → 高亮 → 自动跳下一题
+ * @param {number} optionIndex 选项下标
+ * @param {HTMLElement} btn 被点击的按钮
+ */
+function selectOption(optionIndex, btn) {
+  if (isLocked) return;
+  isLocked = true;
+
+  // 记录答案并重新计分
+  answers[currentIndex] = optionIndex;
+  recalcScores();
+
+  // 视觉反馈：高亮选中项，禁用其余按钮
+  document.querySelectorAll('.option-btn').forEach(b => {
+    b.classList.remove('selected');
+    b.disabled = true;
+  });
+  btn.classList.add('selected');
+
+  // 短暂停顿后自动进入下一题
+  setTimeout(() => {
+    isLocked = false;
+    goNext();
+  }, 380);
+}
+
+function goNext() {
+  if (answers[currentIndex] === null) return;
+
+  if (currentIndex < QUESTIONS.length - 1) {
+    currentIndex += 1;
+    renderQuestion();
+  } else {
+    renderResult();
+    showScreen('result');
+  }
+}
+
+function goPrev() {
+  if (isLocked || currentIndex === 0) return;
+  currentIndex -= 1;
+  renderQuestion();
+}
+
+/* ---------------------------------------------------------
+ * 九、结果计算与渲染
+ * --------------------------------------------------------- */
+function calculateCode() {
+  return DIMENSIONS.map(d => (scores[d.a] >= scores[d.b] ? d.a : d.b)).join('');
+}
+
+/** 将 #rrggbb 转为 rgba 字符串，用于生成柔和的边框色 */
+function hexToRgba(hex, alpha) {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return 'rgba(' + r + ', ' + g + ', ' + b + ', ' + alpha + ')';
+}
+
+function renderDimensions() {
+  const dimsEl = document.getElementById('result-dims');
+  dimsEl.innerHTML = '';
+
+  DIMENSIONS.forEach(dim => {
+    const scoreA = scores[dim.a];
+    const scoreB = scores[dim.b];
+    const total = scoreA + scoreB;
+    const percent = total === 0 ? 50 : Math.round((scoreA / total) * 100);
+
+    const row = document.createElement('div');
+    row.className = 'dim-row';
+    row.innerHTML =
+      '<div class="dim-head">' +
+        '<span class="dim-side">' +
+          '<span class="dim-name ' + (scoreA >= scoreB ? 'win' : '') + '">' + dim.labelA + '</span>' +
+          '<span class="dim-letter">' + dim.a + '</span>' +
+        '</span>' +
+        '<span class="dim-side">' +
+          '<span class="dim-letter">' + dim.b + '</span>' +
+          '<span class="dim-name ' + (scoreB >= scoreA ? 'win' : '') + '">' + dim.labelB + '</span>' +
+        '</span>' +
+      '</div>' +
+      '<div class="dim-bar"><div class="dim-fill"></div></div>' +
+      '<div class="dim-nums"><span>' + scoreA + '</span><span>' + scoreB + '</span></div>';
+
+    dimsEl.appendChild(row);
+
+    const fill = row.querySelector('.dim-fill');
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        fill.style.width = percent + '%';
+      });
+    });
+  });
+}
+
+function renderReview() {
+  const listEl = document.getElementById('review-list');
+  listEl.innerHTML = '';
+
+  QUESTIONS.forEach((question, qIndex) => {
+    const optionIndex = answers[qIndex];
+    if (optionIndex === null) return;
+
+    const option = question.options[optionIndex];
+    const item = document.createElement('div');
+    item.className = 'review-item';
+    item.innerHTML =
+      '<p class="review-q">第 ' + (qIndex + 1) + ' 题 · ' + question.text + '</p>' +
+      '<p class="review-choice"><b>你的选择：</b>' + 'ABCD'[optionIndex] + ' · ' + option.text + '</p>' +
+      '<p class="review-read">' + option.read + '</p>';
+
+    listEl.appendChild(item);
+  });
+
+  // 每次进入结果页默认展开逐题回顾
+  document.getElementById('review-box').open = true;
+}
+
+function renderResult() {
+  const code = calculateCode();
+  const characterKey = CODE_TO_CHARACTER[code] || 'hamilton';
+  const character = CHARACTERS[characterKey];
+
+  // 注入角色主题色
+  const resultScreen = screens.result;
+  resultScreen.style.setProperty('--accent', character.color);
+  resultScreen.style.setProperty('--accent-soft', hexToRgba(character.color, 0.25));
+
+  // 填充角色信息
+  document.getElementById('result-name').textContent = character.name;
+  document.getElementById('result-en').textContent = character.en;
+  document.getElementById('result-quote').textContent = character.quote;
+  document.getElementById('result-desc').textContent = character.desc;
+
+  // 性格标签
+  const traitsEl = document.getElementById('result-traits');
+  traitsEl.innerHTML = '';
+  character.traits.forEach(t => {
+    const span = document.createElement('span');
+    span.className = 'trait';
+    span.textContent = t;
+    traitsEl.appendChild(span);
+  });
+
+  // 四维倾向条
+  renderDimensions();
+
+  // 逐题回顾
+  renderReview();
+
+  // 维度代码展示
+  const letters = code.split('');
+  const labels = letters.map(l => {
+    for (const dim of DIMENSIONS) {
+      if (dim.a === l) return dim.labelA;
+      if (dim.b === l) return dim.labelB;
+    }
+    return '';
+  });
+
+  const codeEl = document.getElementById('result-code');
+  codeEl.innerHTML =
+    '你的维度组合：' +
+    letters.map(l => '<span>' + l + '</span>').join(' · ') +
+    '<br>' +
+    labels.join(' · ');
+}
+
+/* ---------------------------------------------------------
+ * 十、重置与事件绑定
+ * --------------------------------------------------------- */
+function resetTest() {
+  currentIndex = 0;
+  isLocked = false;
+  answers = new Array(QUESTIONS.length).fill(null);
+  scores = { A: 0, C: 0, I: 0, R: 0, S: 0, Q: 0, L: 0, D: 0 };
+
+  document.getElementById('progress-fill').style.width = '0%';
+  document.getElementById('options').innerHTML = '';
+
+  showScreen('start');
+}
+
+/* 开始测试 */
+document.getElementById('btn-start').addEventListener('click', () => {
+  currentIndex = 0;
+  isLocked = false;
+  answers = new Array(QUESTIONS.length).fill(null);
+  scores = { A: 0, C: 0, I: 0, R: 0, S: 0, Q: 0, L: 0, D: 0 };
+
+  renderQuestion();
+  showScreen('quiz');
+});
+
+/* 上一题 */
+btnPrev.addEventListener('click', goPrev);
+
+/* 重新测试 */
+document.getElementById('btn-restart').addEventListener('click', resetTest);
+
+/* 初始化：显示开始页 */
+showScreen('start');
+</script>
+
+</body>
+</html>
